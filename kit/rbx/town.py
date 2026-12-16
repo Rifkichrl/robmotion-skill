@@ -1136,9 +1136,12 @@ def main_street(o=None, night=False, closed=True, extras=True, cops=True, t_flip
     o = o or ORIGINS["main_street"]
     coll = coll or collection("town_main")
     ox, oy, oz = o
-    if env and not night:
-        sky("day", strength=1.25); sun(4.2, "#ffe3c0", 48, -35)
-        f = sun(1.1, "#cfdcff", 30, 145); f.data.use_shadow = False   # bounce fill for the shaded side
+    if env:
+        if night:
+            sky("night")
+        else:
+            sky("day", strength=1.25); sun(4.2, "#ffe3c0", 48, -35)
+            f = sun(1.1, "#cfdcff", 30, 145); f.data.use_shadow = False   # bounce fill for the shaded side
     box("ms_ground", (500, 500, 0.2), (ox, oy + 60, oz - 0.45), pbr.get("grass", tile=10), 0.0, coll=coll)
     street("ms", (ox, oy - 20, oz), 160, coll=coll, cobble_plaza=(ox, oy + 138, 60, 26))
     west = [("BAKERY", "timber", None, "#f2c9a0", "#7a2a1a", 2), ("BOOKS & MORE", "brick", None, None, "#24323f", 3),

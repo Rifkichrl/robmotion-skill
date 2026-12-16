@@ -47,10 +47,10 @@
   "in_this_world": {
    "what": "'In this world / In this town, X makes you Y' first-person mystery/dystopian story (channel default)",
    "length_s": [
-    100,
-    165
+    60,
+    180
    ],
-   "length_note": "v6.0 owner 2026-11-19: full tier 100-165 s like the giants (viral 124-174 s, 549-708 words); lite tier 60-78 s for volume and the runtime experiment. Long videos = ~20-min compilations (unchanged).",
+   "length_note": "RobMotion Skill V2 target: every standalone story is 60-180 seconds. Preferred tiers: lite 60-78 s and full 100-180 s. Older 165-second ceiling and compilation guidance are superseded for standalone outputs.",
    "look": {
     "default": "ref_matte",
     "day_exterior": "ref_day",
@@ -183,11 +183,11 @@
     "full": {
      "length_s": [
       100,
-      165
+      180
      ],
      "words": [
-      450,
-      720
+      430,
+      770
      ]
     },
     "lite": {
@@ -196,8 +196,8 @@
       78
      ],
      "words": [
-      250,
-      340
+      260,
+      335
      ]
     },
     "long": {
@@ -209,12 +209,12 @@
     "_src": "measured 2026-11-19: 4 EARS transcripts + 2 dripdyl outliers (growth_scan); tools/script_lint_v3.py reads this",
     "words": {
      "full": [
-      450,
-      720
+      430,
+      770
      ],
      "lite": [
-      250,
-      340
+      260,
+      335
      ]
     },
     "names_distinct_min": 1,

@@ -1,33 +1,70 @@
 ---
 name: robmotion-kit
-description: Make an original Roblox-style 3D animated story video (9:16 short, 60-120s, "In this world, X makes you Y" format, first-person narrator) end to end on this computer in Blender, with ElevenLabs voice, polished lighting/camera/props, sound effects, captions and music. v2 adds approval gates (voice sample, look-dev pack, script), natural-pace narration, camera recipes, a lighting/grade system and a pacing checker. Use when the user says "roblox story", "roblox animation video", "make a story video about X", "make a roblox short about X", asks for story ideas for this format, or sends popular Roblox animation videos to learn from. Also for first-time setup or updating of the kit ("set up the roblox kit", "update the roblox kit").
+description: Make an original Roblox-style 3D story video (9:16, 60-180 seconds) in Claude Code on Windows PowerShell. Accept a user-written story or generate a draft from a selected topic. Preserve the ElevenLabs integration and use at least ten existing reusable character profiles. Use for Roblox story videos and RobMotion setup.
 ---
 
-# RobMotion animation kit v4.1
+# RobMotion animation kit
 
-A studio for high-retention Roblox-style story shorts: procedural blocky characters with expressive faces, sets, camera
-recipes, lighting + grade, captions, sound and music, all built and rendered locally in Blender from Python.
-One video = one folder `videos/<slug>/`. The original v1 skill is backed up at
-`~/RobloxStories/_backups/roblox-story-kit-v1-original/`. What changed and why: `docs/REFERENCES.md`, `CHANGELOG.md`.
+A studio for original Roblox-style stories: procedural blocky characters with expressive faces, sets, cameras, lighting,
+captions, sound and music, all built and rendered locally in Blender from Python. One video = one folder
+`videos/<slug>/`.
+
+## RobMotion Skill V2 — active requirements
+
+These rules take precedence over conflicting legacy notes in this file:
+
+- The user may supply the complete story, or choose a topic and ask Claude Code to draft one. Get approval for a generated
+  script before any paid ElevenLabs generation or final render.
+- An uploaded MP3/WAV is the authoritative voiceover. Preserve the source and never regenerate, replace, trim, speed up/down,
+  reorder or rewrite it. Measure duration with ffprobe and use
+  `tools/voice.py --uploaded --no-trim --force` plus faster-whisper word timestamps for `audio/words.json`. Finish with
+  `tools/finish.py <slug> --voice-as-is` to bypass voice processing/mastering; final video duration must be within 0.5
+  seconds of the source.
+- Generated standalone video runtime is 60-180 seconds. For uploaded voiceover, its duration is authoritative; if outside
+  that range, do not edit it to fit—tell the user and confirm whether to proceed. Keep final video duration within 0.5
+  seconds of the original upload.
+- The minimum ten reusable characters are the eight named roles in `docs/CAST.md`, plus the already-existing
+  `chars.eddie` and `chars.teacher` presets. Reuse these profiles; do not recreate them.
+- Preserve the current ElevenLabs REST integration and keep its API key local in `.env` or the environment. Never print
+  the secret.
+- The deployment target is Windows PowerShell and an NVIDIA RTX 2050 Laptop GPU with 4 GB VRAM. Use the existing EEVEE
+  pipeline and preview-first rendering; benchmark before assuming final-render performance.
+- At the start of each production task, run
+  `& (Join-Path $HOME '.claude\skills\robmotion-skill\scripts\ensure-tools.ps1') -WorkspacePath (Join-Path $HOME 'RobloxStories')`.
+  This preflight installs missing Python/Blender/FFmpeg prerequisites with winget and required Python packages into the
+  workspace virtual environment.
+- All local shell commands must use PowerShell syntax on Windows. Do not run `.sh`/zsh commands or use macOS paths there.
+- Follow `docs/VIDEO_QA_GATES.md` for per-shot still review and measured pre-final audio approval. Never publish without
+  explicit user approval.
 
 **Owner override (2026-12-16):** read `docs/VIDEO_QA_GATES.md` before planning shots or mixing audio on every episode.
-It overrides conflicting timing, camera, framing, background, character-count, music-level, preview and render defaults in
-this file and other kit docs. Create `videos/<slug>/SHOT_LIST.md`; render and inspect a labelled still from every shot;
-measure and report the pre-final VO/music levels. These are blocking gates: do not render the final until the contact sheet
-and audio report pass and the owner explicitly approves them. Autopilot and older workflow notes do not waive this gate.
+Its shot-following, uploaded-voiceover, camera, framing, audio-sync, QA and approval rules override conflicting defaults
+and legacy examples in this file and other kit docs. Create `videos/<slug>/SHOT_LIST.md`; render and inspect a labelled
+still from every shot; measure and report the pre-final VO/music levels. These are blocking gates: do not render the final
+until the contact sheet and audio report pass and the owner explicitly approves them. Autopilot and older workflow notes
+do not waive this gate.
 
-## 0. Find the workspace (every time)
+**Environment selection:** after story approval and before shot planning, infer city/village and scene locations from the
+script. Automatically infer city day/night from story cues; if unstated, use daytime for a neutral city scene. Show the
+proposed scene atmosphere and ask the user to confirm or change it, but do not require them to pick day/night for every
+scene. Do not silently randomize; if the user delegates or asks for random choices, choose story-compatible options,
+keep them consistent within each scene, and record them in `story.json`. Build exterior establishing sets with
+`T.background_set("city"|"village", night=...)`; use named interior/location builders for places such as school and home.
+Use the existing sky/HDRI helpers and `A.rain(...)` only when the chosen atmosphere calls for them. Validate the selected
+environment in the per-shot still/contact-sheet gate.
 
-The kit's code lives next to this file; videos are made in a separate **workspace** (default `~/RobloxStories`).
-`~/.roblox-story-kit.json` holds `{"workspace": ..., "python": ...}`.
+## 0. Find the workspace (Windows PowerShell)
 
-- Missing pointer, or user asks to set up: run `python3.13 -I "<this skill's folder>/setup.py"` (Python 3.10-3.13; **not 3.14**).
-  It copies the engine, makes `.venv`, installs numpy, Pillow, faster-whisper, yt-dlp, finds Blender and ffmpeg,
-  downloads music, renders a test frame, prints `READY` or what is missing. `--update` refreshes engine code after the
-  kit changed (never touches videos). Re-running is safe.
-- Missing ffmpeg/Blender: tell the user the fix line setup printed and ask before installing (brew on Mac). Blender 5.x.
-- Run every command **from the workspace** with the kit's python (`PY` = the `python` in the pointer file).
-- Optional assets: `$PY tools/assets.py starter` (CC0 HDRIs + OFL fonts). Captions v2 uses Poppins from there.
+The installed kit lives in `$HOME\RobloxStories`; video work lives in `$HOME\RobloxStories\videos\<slug>`. From the
+repository root in PowerShell, install or update it with `.\scripts\install.ps1`. If the current PowerShell policy blocks
+the script, use `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` for this process only and rerun it. The
+installer preserves existing `.env`, `config.json`, videos, and music, and installs the Claude Code skill under
+`$HOME\.claude\skills`.
+
+- Use `$python = Join-Path $HOME 'RobloxStories\.venv\Scripts\python.exe'` for toolkit commands.
+- Check `blender --version` and `ffmpeg -version`; set `$env:BLENDER` to `blender.exe` if it is not on `PATH`.
+- Configure `ELEVENLABS_API_KEY` in `$HOME\RobloxStories\.env` before paid voice or SFX generation.
+- Optional assets: `& $python .\tools\assets.py starter` (CC0 HDRIs + OFL fonts).
 
 **v3.2: read `docs/AGENT_PLAYBOOK.md` FIRST** (mandatory rules from the REF1 quality loop: gates, shot/acting/lighting/
 transition/audio/caption rules, blender lock, preview-and-LOOK loop, failure-class fixes, open weak spots). Delivery requires
@@ -68,9 +105,10 @@ transition/audio/caption rules, blender lock, preview-and-LOOK loop, failure-cla
 ## Clean animation v3.9 (2026-11-15) - READ docs/CLEAN_ANIMATION.md BEFORE WRITING ANY SHOT
 Learned from the user's frame QA of EP2 and craftee_films reels studied frame by frame. Summary:
 - **Design the beat as a cut sequence of simple shots** (craftee method): establishing wide, single MCU reactions facing the
-  lens, OTS/dirty singles, prop inserts, aftermath instead of complex physics. One complete sentence per 1.2-3.5 s shot,
-  hard cut at the sentence boundary (overrides the legacy 1-2.5 s timing). Never crowd multiple active characters into a
-  shot; use shot/reverse-shot for dialogue.
+  lens, OTS/dirty singles, prop inserts, aftermath instead of complex physics. The current owner gate in
+  `docs/VIDEO_QA_GATES.md` overrides this historical cut grammar: hold on a continuing speaker; cut at exact word-timed
+  name/speaker/action triggers; use cutaways only at pauses or explicit place cues. A sentence boundary alone does not
+  require a cut. Never crowd multiple active characters into a shot; use shot/reverse-shot for dialogue.
 - **Contact**: feet on the ground; seated = `mo.sit(seat_h=1.5)` on a real chair, desk top 2.6-2.9, hands on the keyboard via
   `mo.reach` + `mo.contact(wobble)`; props gripped and aimed (`aim_prop`/`attach`), never through a body; falling objects use
   `drop()` (gravity 32, tumble, land flat, bounce, slide).
@@ -117,12 +155,13 @@ Rules for EVERY format (sources: `docs/research/NARRATION_HYPE.md`, `MUSIC_RESEA
 - **Hook**: the rule is spoken in sentence 1, inside 3 s [M 9/9 refs]. **Spark rule**: a spark ("!", "?", spoken SFX, CAPS word,
   "Wait...") at least every 6 s, never a flat stretch > 10 s; >= 1 "!" per 10 s; one whisper beat only [I].
 - **CTA** = the last 2 sentences end on a ONE-WORD, TWO-OPTION question ("EXPOSE or PROTECT?"); horror may use a threat-CTA [M].
-- **Voice**: In this town/world = voice_preset `intown_v1` (DEFAULT): Alex on eleven_multilingual_v2, stability 0.55, style 0.0,
+- **Voice**: an uploaded MP3/WAV takes priority over every preset below and must be preserved, not re-generated or time-edited.
+  Without an upload, In this town/world = voice_preset `intown_v1` (DEFAULT): Alex on eleven_multilingual_v2, stability 0.55, style 0.0,
   speed 1.15, no tags, plain punctuation, paragraph takes; post = gap cap 0.30 s, atempo to 257 wpm, gentle 1.5:1 comp, loudnorm -14,
   no presence boost (`docs/VOICE_SPEC.md` INTOWN recipe). Calm deadpan storyteller, NO hype: the hook/spark/CTA/'!' bullets above
   do NOT apply to this format (`tools/intown_lint.py`). `hype_v3` (Alex v3, per-beat tags) stays selectable for other formats.
-- **Cutting**: one complete sentence per 1.2-3.5 s shot, with a hard cut at the sentence boundary; a new location opens
-  with a 1.5-2.5 s wide establishing shot. These owner limits supersede older cuts/min and average-shot targets.
+- **Cutting**: follow the current `docs/VIDEO_QA_GATES.md` speaker-hold and word-trigger rules. Typical dialogue shots are
+  1.2-3.5 s; cutaways are 1.5-3 s and establishers 1.5-2.5 s. A sentence boundary alone is not a cut trigger.
 - **Captions**: 1-3 words, white heavy ALL CAPS, y 0.65, ONE key word #FFD21E (threat #E0141E); spoken-SFX words get their own pop.
 - **Grade**: neutral, never blue: no `cine_*` preset as the master look (EP1 B-R +35, S 0.60). `grade_check` all PASS before delivery.
 - **Hands**: any "keeps sleeve down / tugs / holds X" beat = fingertips ON the object at the START frame, gap < 0.05 studs
@@ -207,14 +246,15 @@ Gates cost the user a minute and save credits and an hour of render. Do not skip
    from rbx import story
    from rbx.story import *
    V = Video(__file__); story.bind(V); V.look = "ref_matte"  # format look (FORMATS.json); never a cine_* master
-   @S(1, 0, 8, "HOOK: ...")                                # use the complete sentence's word range; last shot uses None
+   @S(1, 0, 8, "HOOK: ...")                                # word-index range from audio/words.json; align cut triggers
    def s01(t0, t1):
        P.ai_city(); look.rig("neon", focus=(0, -28, 4))
        h = P.survivor(t0, t1); h.pose(t0, loc=(0, -28, 0))
        # Eye-level camera: static by default; only the approved, motivated <=10% push or walk-follow pan is allowed.
    ```
-   Timing is by script word index, but each range must cover exactly one complete sentence: 1.2-3.5 s, hard cut at the
-   sentence boundary. Start every new location with a 1.5-2.5 s wide establishing shot. Before coding, write the
+   Timing is by audio word index. Hold on the continuing speaker; split at exact name/speaker/action word triggers and
+   mark each trigger and return cut in the shot list. A sentence boundary alone does not require a cut. Start every new
+   location with a 1.5-2.5 s wide establishing shot. Before coding, write the
    per-shot `videos/<slug>/SHOT_LIST.md` required by `docs/VIDEO_QA_GATES.md`. One primary character per shot; dialogue
    uses shot/reverse-shot with A on the left, B on the right, and no 180-degree-axis crossing. Dialogue scale is 50-70%
    of frame height; whole face, 8-12% headroom; captions stay in the lower third. Give every location a readable,

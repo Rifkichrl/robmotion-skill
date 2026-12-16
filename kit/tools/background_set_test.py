@@ -6,6 +6,8 @@ import os
 import sys
 import tempfile
 
+import bpy
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from rbx import core, town
@@ -41,6 +43,16 @@ def test_builders():
         assert "wide" in location["cams"]
         assert location["origin"] is not None
         assert len(core.D.objects) > 100, f"{selected} set did not build its scene assets"
+
+    core.reset()
+    town.background_set("city", night=True)
+    world = bpy.context.scene.world
+    assert world is not None, "night city background did not set a world"
+    assert world.node_tree is not None
+    background = next(node for node in world.node_tree.nodes if node.type == "BACKGROUND")
+    assert background.inputs["Strength"].default_value > 0
+    assert any(link.to_node == background and link.to_socket == background.inputs["Color"]
+               for link in world.node_tree.links), "night city background has no sky connected"
 
 
 if __name__ == "__main__":

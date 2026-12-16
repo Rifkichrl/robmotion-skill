@@ -118,6 +118,14 @@ def mix_checks(film, vdir, fps=30):
         du = rep.get("duck_db_applied")
         out.append(f"- duck under the voice: applied {du} dB (target -8..-12), music level talk vs gaps {rep.get('duck_db_measured')} dB, "
                    f"phrase gaps {rep.get('gap_pct')} % -> {'ok' if du is not None and -12.5 <= du <= -7.5 else 'CHECK'}")
+        stem = rep.get("stem_loudness", {})
+        if stem:
+            out.append(
+                f"- aligned stems (FFmpeg ebur128): VO integrated {stem.get('voice_integrated_lufs')} LUFS; "
+                f"VO speech {stem.get('voice_speech_lufs')} LUFS; music speech {stem.get('music_speech_lufs')} LUFS; "
+                f"VO-minus-music speech {stem.get('voice_minus_music_speech_lufs')} dB; "
+                f"music gaps {stem.get('music_gap_lufs')} LUFS "
+                f"(speech windows {stem.get('speech_window_seconds')}s, gaps {stem.get('gap_window_seconds')}s)")
         out.append(f"- music dips before cuts/reveals: {len(rep.get('dips', []))} at {rep.get('dips')}")
     trans = rep.get("transitions", [])
     if trans:

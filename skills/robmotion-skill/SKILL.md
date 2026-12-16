@@ -1,28 +1,80 @@
 ---
 name: "robmotion-skill"
-description: "Create original Roblox-style story videos end to end: research, script, voice, Blender animation, audio, captions, quality checks, and delivery."
+description: "Create original Roblox-style 1-3 minute story videos in Claude Code on Windows: write a story or choose a topic to generate one, then use Blender, ElevenLabs, audio, captions, quality checks, and delivery."
 ---
 
 # RobMotion: Roblox-style story video studio
 
-This skill provides a reusable production workflow for original, blocky Roblox-style 3D story
-reels, 9:16 (In-this-town Shorts: full tier 100-165 s, lite tier 60-78 s; Blox City storylines 90-120 s; plus ~20-minute compilations of uploaded videos), narrated by one voice (Adam + the "D" alien FX, kit v6.0), with meme sound effects, burned-in captions, a like/share/follow end card on Blox City episodes only, and a growth loop that measures the channel, compares it side by side
-with Shorts that are winning right now (benchmark: @DripDyl) and updates this skill from what works. The quality bar is the two finished episodes in `examples/`:
-EP2 "The Poor Boy Who Bought the School" and EP3 "I Told ONE Secret. By Lunch, Everyone Knew."
+This skill provides a reusable Claude Code workflow for original, blocky Roblox-style 3D stories rendered locally with
+Blender. It preserves the existing character and ElevenLabs systems and adds explicit manual-story and topic-to-draft
+paths, with standalone video runtimes of 1-3 minutes.
+
+## RobMotion Skill V2 — active requirements
+
+These requirements supersede conflicting legacy instructions and examples below:
+
+- **Windows + PowerShell:** Claude Code is run from PowerShell. Use PowerShell commands, `$env:NAME` environment
+  variables, and Windows paths. Unix/macOS shell examples below are historical references; translate them before running.
+  Do not invoke `.sh` or `zsh` scripts on Windows.
+- **Story input:** accept a story written by the user as-is, or help choose a topic and draft an original story from it.
+  For topic generation, show the proposed premise/script and wait for approval before spending ElevenLabs credits or
+  starting a final render.
+- **Uploaded voiceover:** when the user supplies MP3/WAV, it is the authoritative narration. Preserve the original file;
+  never regenerate, replace, trim, speed up/down, reorder, or rewrite its spoken words. Measure it with `ffprobe`, use
+  `tools/voice.py --uploaded --no-trim --force` with `faster-whisper` to create `audio/words.json`, and time shots/captions
+  from those word timings. Finish with `tools/finish.py <slug> --voice-as-is` to use the preserved source without voice
+  processing or loudness mastering. If no exact transcript is supplied, verify Whisper's transcript against the source
+  before writing the episode script. Keep the final video within 0.5 seconds of the source voiceover duration.
+- **Runtime:** generated standalone videos target 60-180 seconds. For an uploaded voiceover, its original duration is the
+  source of truth; if it falls outside 60-180 seconds, do not edit it to fit—tell the user and confirm whether to proceed.
+  Final video duration must remain within 0.5 seconds of the source voiceover.
+- **Characters:** use the existing roster of at least ten reusable profiles: eight named cast members plus the existing
+  `chars.eddie` and `chars.teacher` presets (`kit/docs/CAST.md`). Never recreate an eligible existing character.
+- **ElevenLabs:** preserve the existing REST integration and local `ELEVENLABS_API_KEY` configuration. Never display or
+  copy the secret into prompts, logs, or deliverables.
+- **Hardware:** target NVIDIA RTX 2050 Laptop GPU with 4 GB VRAM. Prefer the existing EEVEE pipeline, render previews
+  before finals, and benchmark representative scenes on the target machine. Do not assume unverified GPU, VRAM, or render
+  performance.
+- **Prerequisite preflight:** at the start of every production task, run the installed
+  `scripts\ensure-tools.ps1` in PowerShell. It verifies Python 3.10-3.13, Blender, FFmpeg/ffprobe, and the toolkit's
+  Python packages; it installs missing system tools with `winget` and missing Python packages in the workspace
+  virtual environment. If winget is unavailable or installation fails, stop with the reported remediation.
+- **Approval:** retain the blocking per-shot still/contact-sheet and pre-final audio approval gates in
+  `references/VIDEO_QA_GATES.md`. Never publish or post a video.
 
 The work is long (about 5 hours, 2.5 of them unattended rendering) and the person cares about each stage, so the line has
 **approval gates**. Treat them as part of the craft, not bureaucracy: every gate exists because skipping it once cost hours.
 
 **Owner override (2026-12-16):** read `references/VIDEO_QA_GATES.md` before planning shots or mixing audio on every episode.
-It overrides conflicting timing, camera, framing, background, character-count, music-level, preview and render instructions
-in this skill or its references. The per-shot contact sheet and pre-final audio report are blocking approval gates: do not
-start a final render until both pass and the owner explicitly approves them.
+Its shot-following, uploaded-voiceover, camera, framing, audio-sync, QA and approval rules override conflicting defaults
+and legacy examples in this skill or its references. The per-shot contact sheet and pre-final audio report are blocking:
+do not start a final render until both pass and the owner explicitly approves them.
 
-**Background presets:** the default reusable establishing set is city. For each new episode, honor the user's choice of
-`"city"` or `"village"` in `videos/<slug>/story.json` as `"background_set"`; if no episode choice is set, use the
-`config.json` default (`"city"`). Build the selected set with `T.background_set(slug=slug)` and use the explicit scene
-locations (school, home, etc.) whenever the script calls for them. The city/village sets are procedural Blender
-environments with readable foreground, midground and background layers; inspect their stills through the normal QA gate.
+**Story-aware backgrounds:** after the story is approved and before shot planning, infer each scene's setting from the
+script. Phrases such as "in this town", "in this city", "the city", or "downtown", and urban cues such as shops, traffic,
+or a skyline suggest `city`; "in this village", kampung/desa, rice fields, village roads, or a tree line suggest
+`village`. An explicit rural setting takes precedence over the generic "in this town" format phrase. Keep named places
+such as a school or home as their own locations; use city/village only for the surrounding exterior and establishing
+shots.
+
+**Atmosphere confirmation:** show the user a short scene-by-scene proposal with the inferred set, time of day, weather,
+and matching asset/effect, then ask them to confirm or change the proposal before building scenes. Automatically infer
+city day/night from story cues (for example, morning or after school suggests daytime; midnight or sleeping streets
+suggest night) and set the builder's `night` argument to `True` or `False` accordingly. If time is unstated, choose a
+story-compatible default (day for a neutral city scene) rather than asking the user to choose every time. Still show the
+proposed atmosphere for confirmation. Infer weather similarly where the script gives clues; if it does not, recommend
+one that fits the story. The user may request "random" or delegate the choices; select once per scene, keep conditions
+consistent across that scene, and record them. If the user already specified an atmosphere, repeat it back for
+confirmation rather than asking them to decide from scratch.
+
+**Background assets:** use `T.background_set("city"|"village", night=...)` for the reusable exterior set, and the
+existing named location builders for places such as school, home, or classroom. Use the blue-sky/sun setup for clear
+days, `T.sky("day")` for the partly-cloudy Poly Haven HDRI, the existing dusk/night skies or suitable HDRIs for those
+times, and `A.rain(...)` for a scripted rain effect. Rain is procedural, not a dedicated rain HDRI; never claim an
+effect or asset is present unless the scene actually applies it. Store the confirmed episode `"background_set"` in
+`videos/<slug>/story.json`; record per-scene location, time, weather, chosen asset/effect, and user confirmation there
+as well. The city/village sets have readable foreground, midground and background layers. Render and inspect the
+selected environment through the normal QA gate; never leave the world unset or use a pure-black/empty background.
 
 | # | Stage | Gate (stop and wait for the person) |
 |---|---|---|
@@ -30,7 +82,7 @@ environments with readable foreground, midground and background layers; inspect 
 | 1 | Viral research (when asked, when topics run dry, or when the growth loop finds a weak stage) | - |
 | 2 | Topic + script | **Script + title approved** (white card) |
 | 3 | Music question | **Music answer** (their track or the default) |
-| 4 | Voice take | - (owner 2026-11-20: the house narration "v3" (`narrate_house.py`) is the approved sound, no more samples; the full take is made directly, must pass ears_check, and the owner hears it with the look-dev/final) |
+| 4 | Voice take | Uploaded voiceover is locked and used as provided; otherwise use the approved house narration "v3" (`narrate_house.py`) |
 | 5 | Meme SFX + mix | - (they hear it with the voice gate or the final) |
 | 6 | Shot list + every-shot still QA | **Passing labelled contact sheet + pre-final audio measurements approved** |
 | 7 | Look-dev stills | **Look OK** |
@@ -42,22 +94,42 @@ the episode's `story.json` (`"gates": "waived by the user <date>: '<their words>
 
 ---
 
-## 0. Setup check (once per machine, 2 minutes)
+## 0. Setup check (once per Windows machine)
 
-The kit is the `kit/` folder of this repository, installed to `~/RobloxStories` by `scripts/install.sh`. Episode work lives in
-`~/RobloxStories_tmp/<slug>` with a symlink `~/RobloxStories/videos/<slug>` pointing at it (Blender tools find episodes
-through `videos/`). Check, in this order, and fix before writing anything:
+The Windows installer copies `kit/` to `$HOME\RobloxStories` and installs this skill to
+`$HOME\.claude\skills\robmotion-skill`. Episode work lives under `$HOME\RobloxStories\videos\<slug>`. From the
+repository root in PowerShell, run `.\scripts\install.ps1`. It preserves existing `.env`, `config.json`, videos, and
+music. If the current PowerShell policy blocks the script, set `Set-ExecutionPolicy -Scope Process -ExecutionPolicy
+Bypass` for this process only, then rerun it. To use another toolkit folder, pass `-WorkspacePath 'D:\RobMotion'`.
+Check, in this order, before production:
 
-1. `~/RobloxStories/rbx/shotlib.py` exists (else run `scripts/install.sh` from this repo).
-2. Blender 5.3+: `/Applications/Blender.app/Contents/MacOS/Blender --version` (macOS) or `$BLENDER`.
-3. `ffmpeg -version`, and `~/RobloxStories/.venv/bin/python -c "import numpy, PIL"`.
-4. ElevenLabs: `~/RobloxStories/.env` has `ELEVENLABS_API_KEY=` (paid tier; library voices fail on free keys).
-   `cd ~/RobloxStories/tools/ep_audio && python3 el.py` prints tier and credits left. **Never print or paste the key.**
-5. Optional ears: a browser with Gemini (gemini.google.com) for listening reports (see section 5).
+At the start of each later production task, run the installed prerequisite check:
 
-Running from a cloud agent linked to the person's computer: run Blender and long jobs **on the computer, detached**
-(`subprocess.Popen(..., start_new_session=True)` or `nohup` there). Sandboxed shells usually kill background jobs when the
-call ends; a 2-hour render must not depend on your shell staying open. Poll logs instead of waiting inside one call.
+```powershell
+$workspace = Join-Path $HOME "RobloxStories"
+$preflight = Join-Path $HOME ".claude\skills\robmotion-skill\scripts\ensure-tools.ps1"
+& $preflight -WorkspacePath $workspace
+```
+
+If PowerShell blocks the script, first run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` in that session.
+
+1. `Test-Path "$HOME\RobloxStories\rbx\shotlib.py"` returns `True`.
+2. `blender --version` reports Blender 5.3+; if it is not on `PATH`, set `$env:BLENDER` to `blender.exe`.
+3. `ffmpeg -version` works and `& "$HOME\RobloxStories\.venv\Scripts\python.exe" -c "import numpy, PIL"` succeeds.
+4. Put `ELEVENLABS_API_KEY=...` in `$HOME\RobloxStories\.env`. Do not print or paste the key. Check account/voice
+   availability with the existing ElevenLabs tool only when audio generation is needed.
+
+Run Blender and FFmpeg locally from PowerShell. Use the installed virtual environment, for example:
+
+```powershell
+$workspace = Join-Path $HOME "RobloxStories"
+$python = Join-Path $workspace ".venv\Scripts\python.exe"
+Set-Location $workspace
+& $python .\tools\blend.py <slug> preview all
+```
+
+Translate legacy Unix-only commands to native PowerShell/Blender invocations rather than assuming Bash, zsh, macOS paths,
+or a remote detached process.
 
 ---
 
@@ -142,12 +214,14 @@ script, title or characters. The proven method (2026-11-17, 16 videos, `RESEARCH
 - **The rule solves the crisis in reverse** (lie on purpose to shrink into the vent; the useless toast power floats the bus).
 - **Visible counters/progress bars** (BRAD'S CRUSHES: 212 -> 0, word counts, 0 -> 8,000,000,000) act as a clock.
 - **Pace 3.8-4.9 words per second** (dripdyl 3.7-4.2, In-this-world hits 4.1-4.9). Near-zero dead air.
-- **Visual timing follows `references/VIDEO_QA_GATES.md`, not this historical research:** one complete sentence per 1.2-3.5 s
-  shot, hard cut at the sentence boundary. Camera movement is limited to the three approved options and is not required on
-  every shot. Face acting and overlays may follow the beat; captions stay in the lower third without covering faces.
-- **Music changes mood with the story** only within the measured owner levels: -32 to -36 LUFS during VO (at least 18 dB
-  below it), no louder than -24 LUFS in sentence gaps. SFX may punctuate cuts or action only when important words remain
-  clear.
+- **Visual timing follows `references/VIDEO_QA_GATES.md`, not this historical research:** hold on the current
+  speaker/narrator while they continue; cut only on a transcript-word trigger (named character, new speaker, or scripted
+  action/location change), or to an allowed location/activities cutaway at a pause or explicit place cue. Sentence
+  boundaries are valid cut points, not automatic cuts. Every cut must map to a word index/time; captions follow the audio.
+- **Music changes mood with the story** only within the measured owner levels: during speech keep it 18-22 dB below the
+  measured VO and no louder than -24 LUFS in sentence gaps. For uploaded VO, preserve its original level; use the measured
+  relative gap rather than forcing an absolute voice loudness. SFX may punctuate cuts or action only when important words
+  remain clear.
 - **Endings:** a callback gag (dripdyl: "I've been up here for 3 days"), an emotional truth line, a rule-reversal twist, or a
   cliffhanger question that sets up Part 2. Most have no like/share CTA; one used an open comment prompt.
 - **Runtimes split in two:** In-this-world rule stories 37-57 s, and storyline/game stories 135-180 s. Titles: 2-6 words +
@@ -255,6 +329,18 @@ Kevin MacLeod tracks were rejected by the channel owner (not the sound viral cre
 ---
 
 ## 5. Voice
+
+**Uploaded voiceover takes precedence over every generated-voice instruction below.** Preserve the uploaded MP3/WAV as
+`videos/<slug>/audio/voice_source.<ext>` and never send it to ElevenLabs. First measure its full duration with `ffprobe`.
+Transcribe and time it with the installed `faster-whisper` dependency using
+`tools/voice.py --uploaded --no-trim --force`; this saves the untouched source and refuses a transcript mismatch rather
+than guessing timings. If the user supplied a matching transcript, pass it with `--script`; otherwise let Whisper
+transcribe, verify its words against the source, then use the verified transcript for captions and shot triggers. Do not
+force a mismatching pre-existing `script.txt` onto the audio. Use `audio/words.json` for all shots and captions. Finish
+with `tools/finish.py <slug> --voice-as-is`: the mixer reads the preserved source, skips voice EQ, normalization, room
+effects and loudness mastering, and attenuates only non-voice stems if needed to prevent clipping. Do not trim the upload
+to fix a dark tail. Compare final video duration to the original source (maximum difference 0.5 s). Never generate a
+replacement narration or apply voice FX/time-stretch to the upload.
 
 **House narration "v3" = THE voice for every video (kit v6.1, owner 2026-11-20 on the full Yawn Curfew take: "This is
 what I want ... this exact voice each and every time for all of my videos"; reference takes
@@ -374,16 +460,20 @@ takes ("[deadpan] Bruh."). Never use ripped meme clips: they get reels muted or 
 ## 7. Animation (shots, low-res QA)
 
 **Read `references/VIDEO_QA_GATES.md` first.** It is the binding owner policy and overrides conflicting guidance below and
-in camera, animation, format, music and audio references. Before code/render, create `videos/<slug>/SHOT_LIST.md`: exact
-script sentence, one primary character, shot type, named background set, duration, and camera movement + story reason for
-each numbered shot. One complete sentence = one 1.2-3.5 s shot; hard cut at the sentence boundary. Each new location starts
-with a 1.5-2.5 s wide establishing shot. Use one primary speaking/acting character, readable three-layer sets, dialogue
-shot/reverse-shot, A screen-left/B screen-right on one 180-degree axis, eye-level camera, complete face with 8-12% headroom,
-dialogue scale 50-70% frame height and captions in the lower third. Only static, <=10% motivated push-in, or follow-pan for
-a walking character is permitted (one move max per shot). Measure near-black pixels on every QA still: max(R,G,B)<18 must
-be <=40%, except explicit, readable night scenes. The owner must approve a labelled contact sheet with one still per shot
-and the pre-final audio report before any final render. See the reference for the complete still checklist, two-round fix
-limit and measured audio gate.
+in camera, animation, format, music and audio references. Base every cut on a word timestamp and a visible narrative
+trigger. Hold on the current narrator/speaker; cut on a named-character mention, a speaker turn, or a scripted
+action/location change, and mark the trigger word/index and reason. A mentioned non-speaker gets a 1.5-3 s reaction/
+activity insert, then return to the narrator at the next word boundary. Place/activity cutaways are allowed only at an
+actual pause or explicit place cue. Sentence boundaries alone do not justify cutting if the same speech/story beat
+continues. Before code/render, create `videos/<slug>/SHOT_LIST.md` with each shot's audio start/end, exact transcript/word
+range, visible character, trigger, set, shot type and camera-move reason. Normal dialogue shots are 1.2-3.5 s; establishers
+are 1.5-2.5 s. Use one primary character, readable three-layer sets, dialogue shot/reverse-shot, A screen-left/B
+screen-right on one 180-degree axis, eye-level camera, complete face with 8-12% headroom, dialogue scale 50-70% frame
+height and captions in the lower third. Only static, <=10% motivated push-in, or follow-pan for a walking character is
+permitted (one move max per shot). Measure near-black pixels on every QA still: max(R,G,B)<18 must be <=40%, except
+explicit, readable night scenes. The owner must approve a labelled contact sheet with one still per shot and the pre-final
+audio report before any final render. See the reference for the complete still checklist, two-round fix limit and measured
+audio gate.
 
 Read `references/CLEAN_ANIMATION.md` (the shot grammar and the EP2 post-mortem) and copy patterns from
 `kit/templates/EP2_poor_boy_school_shots.py` and `examples/EP3_friend_secret/shots*.py`. Write `<ep>/shots.py`:

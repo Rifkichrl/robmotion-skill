@@ -1,16 +1,24 @@
 # STORY ENGINE — mandatory rules for every RBLX ANIMATES script (v3)
 
-**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` controls shot timing and camera rules. Every complete sentence is one
-1.2-3.5 s shot with a hard cut at the sentence boundary. Start each new scene with a 1.5-2.5 s establishing shot. The
-average-shot, cuts-per-minute, insert and hold guidance below is historical and must not override those requirements.
-Supersedes the length/ending parts of `STORY.md` (still valid for premise + originality). Checked by `tools/story.py`.
+**RobMotion Skill V2:** standalone videos are 60-180 seconds. This supersedes older maximum durations and compilation
+targets; preferred tiers are 60-78 seconds (lite) and 100-180 seconds (full). Both user-written and topic-generated
+stories use the same validation and approval gates.
+
+**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` controls shot timing, uploaded voiceover and camera rules. Hold on
+the continuing speaker; cut at exact word-timed named-character, new-speaker or scripted action/location triggers.
+Sentence boundaries alone do not require a cut; every cut needs a word/time trigger. For uploaded MP3/WAV, preserve the
+source and do not trim, speed-change, reorder or rewrite it; its duration is authoritative. Start each new scene with a
+1.5-2.5 s establishing shot without cutting through speech. The average-shot, cuts-per-minute, insert and hold guidance
+below is historical and must not override those requirements. Supersedes the length/ending parts of `STORY.md` (still
+valid for premise + originality). Checked by `tools/story.py` when generating narration.
 Source playbook: `RBLX_Animates_60_Unique_Story_Scripts_v2.pdf` -> `engine/stories/episodes.json` (`story.py parse|list|show`).
 
 ## 1. Hard rules (story.py FAILs on these)
-1. **Length: up to 120 s (v3.7, supersedes the old 80-90 s rule).** Per-format bands live in `docs/FORMATS.json`
+1. **Length: 60-180 s (RobMotion Skill V2; supersedes older limits).** Per-format bands live in `docs/FORMATS.json`
    (`python tools/format_preset.py <format>`). Narration speed for In this world/town, horror and comedy: **255-290 wpm
    delivered** (measured: high-view refs 262-293 wpm; our EP1 at ~185 read as "just delivering a story"), target ~270.
-   60-120 s at 270 wpm = **270-540 words**; a 90-100 s episode = **400-450 words**. `hype_lint.py` checks the text before
+   The checker derives the word budget from `FORMATS.json`; at 270 wpm, 60-180 s is approximately **270-810 words**.
+   `hype_lint.py` checks the text before
    TTS (estimate band 235-290), `pacing.py --format <name>` checks the real take (words.json). If short, add a picture line,
    never slow the voice. The old 215-245 wpm pace survives only as format `natural` (calm read, on request).
 2. **Hook in the first 3 s.** Line 1 states the rule (or its consequence) and the rule must already be being spoken by 3 s; the picture
@@ -35,9 +43,13 @@ Source playbook: `RBLX_Animates_60_Unique_Story_Scripts_v2.pdf` -> `engine/stori
 Every line must give the animator a picture. If a line cannot be shot, cut it.
 
 ## 3. Shot count and timing
-Treat "6-8 purposeful shots" as story beats/setups, not a shot cap. Plan one shot for each complete sentence, with a hard cut
-at each sentence boundary and a duration of 1.2-3.5 s. The sentence duration is the pacing constraint; do not force a
-cuts-per-minute or average-shot target. A prop insert is a shot only when it represents its own complete sentence/beat.
+Treat "6-8 purposeful shots" as story beats/setups, not a shot cap. Build the timeline from `audio/words.json`: hold the
+current speaker through continuous narration; cut at a named character's first spoken mention, a new speaker's first
+word, or a word that triggers a scripted action/location change. A non-speaking named character may receive a 1.5-3 s
+reaction/activity cutaway, then the shot returns to the narrator at the next word boundary. Place/activity cutaways are
+allowed only at an actual pause or explicit place cue. A sentence boundary alone is not a cut trigger. Typical dialogue
+shots are 1.2-3.5 s, new-location establishing shots 1.5-2.5 s. Record each cut's word index/time and reason in the shot
+list; no arbitrary cutaways or cuts through spoken words.
 
 ## 4. Narration style
 First person, past or present, consistent. Short sentences (<= 22 words; most 4-12). Specific nouns over adjectives (the cuff button,
@@ -53,7 +65,7 @@ person (e.g. Ep 1 cliffhanger "he"), bridge it with an intentional line just bef
 - **Mystery**: each line is a clue; a visible clock (count, number, timer) rises beat by beat; the investigation must find something,
   not just "learn more"; the twist re-reads an early plant.
 - **Comedy**: rule taken literally to its absurd end; 3 escalating gags with a rule of three; a callback punchline; the cliffhanger is a
-  bigger absurd problem; still within the format length (up to 120 s) and still a comment choice.
+  bigger absurd problem; still within the selected 60-180 s runtime and the format-specific ending rules.
 - **Emotional**: the rule costs something human (memory, family, a friend); the choice has no clean right answer; one quiet held shot.
 
 ## 6. Repetition avoidance (non-negotiable for "In this town/world")
@@ -74,7 +86,7 @@ lines). 4. `story.py check <slug> --episode N` must pass. 5. Write `beats.md` (b
 ## 8. QA checklist (in addition to the PDF's Creative QA)
 - [ ] Rule understood with sound off in 3 s? - [ ] Hero makes a meaningful choice? - [ ] Twist specific to this rule (could not be
 pasted into another episode)? - [ ] Plant in first 15 s, payoff in reveal? - [ ] Cliffhanger is a new concrete fact? - [ ] Final line
-invites a real A/B debate? - [ ] 307-345 words, story.py all ok? - [ ] No banned phrases, no cross-video repeats? - [ ] Every sentence shootable and
+invites a real A/B debate? - [ ] Story fits the selected tier and `story.py` passes? - [ ] No banned phrases, no cross-video repeats? - [ ] Every sentence shootable and
 planned as one 1.2-3.5 s hard-cut shot? - [ ] >= 5 locations? - [ ] Horror: dread is earned, not shouted?
 
 ## 9. Known conflicts with the PDF (decisions)

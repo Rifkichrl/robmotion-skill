@@ -1,10 +1,28 @@
 # Audio v3: original story sound (2026-11-14). READ THIS BEFORE FINISHING ANY VIDEO
 
+## User-uploaded voiceover (highest priority)
+
+When the user attaches MP3/WAV, preserve it as the sole narration source and keep an untouched copy in
+`videos/<slug>/audio/voice_source.<ext>`. Never regenerate it with ElevenLabs. Measure its duration with `ffprobe`, then
+use `tools/voice.py --video <slug> --voice <source-file> --uploaded --no-trim --force` to obtain word-level
+faster-whisper timings in `audio/words.json`. The tool records the source filename/duration in `audio/voice_source.json`.
+Pass an exact user transcript with `--script`; the tool requires its normalized words to match faster-whisper exactly or
+stops without writing guessed timings. Otherwise use Whisper's transcript, verify it against the source, and only then
+write/align an episode script. Do not align a stale or unrelated `script.txt`.
+
+`--no-trim` is mandatory: never trim silences, tighten pauses, time-stretch, change pitch, reorder sentences, rewrite
+words, add voice FX, or generate a replacement. Any local format conversion must preserve duration. Time all shots and
+captions from the measured word timestamps. Keep speech intact and mix music 18-22 dB below it during speech, verified
+by LUFS measurements. Finish uploaded narration with `tools/finish.py <slug> --voice-as-is`; this mixes directly from
+the preserved source, skips voice EQ/normalization/room effects and mix loudness mastering, and reduces only background
+stems if needed to avoid clipping. Do not trim the upload to fix a dark tail; correct the video or stop and report the
+failure. Measure source and final video durations; they must match within 0.5 seconds.
+
 **Owner override (2026-12-16):** `VIDEO_QA_GATES.md` overrides all older bed-level and ducking targets below. For every
-episode, VO target is -14 LUFS integrated / < -1 dBTP; music during speech is -32 to -36 LUFS and 18-22 dB below
-VO; music during sentence gaps is no louder than -24 LUFS. Measure aligned VO/music stems before final approval and after
-the final encode, and report the values and tested time windows. Use the -14 LUFS VO reference when reporting the delta.
-Do not rely only on the combined master or an RMS estimate.
+episode, generated narration targets -14 LUFS integrated / < -1 dBTP; music during speech must be 18-22 dB below the
+measured VO; music during sentence gaps is no louder than -24 LUFS. For uploaded narration, preserve the source level
+instead of normalizing it to an absolute target. Measure aligned VO/music stems before final approval and after the final
+encode, and report actual values and tested time windows. Do not rely only on the combined master or an RMS estimate.
 
 The user does NOT want the repetitive house/viral track. Every video gets its OWN score, written from its beats, over a real
 room tone, with SFX that are placed, not sprayed. Target feel: REF4 (https://www.youtube.com/shorts/zzu-VJTRlM8, see
@@ -42,14 +60,16 @@ option does not relax the loudness gate. mix_report.json logs `voice_clarity` an
    `earshot rank "quiet bedroom room tone at night" sfxlib/openverse/amb_room --top 3` and pin it if needed.
 5. **SFX**: one impact per act, omen/diegetic sounds real (real-sfx / Kenney / Openverse, `earshot realness`). A cue with
    `"through": true` keeps playing inside a hold (the single important sound: the tapping).
-6. **Finish**: `$PY tools/finish.py <slug>` (or `--audio-only` before frames exist). It runs
+6. **Finish**: for generated narration, `$PY tools/finish.py <slug>` (or `--audio-only` before frames exist). It runs
    `score.py` -> audio/score.wav + score.json + score_stems/ (copied to music.wav), `ambience.py render` -> ambience.wav,
    `mix.py` (voice peak -1.5 dBFS, score as is at -24 LUFS for gaps, start with `--duck-db -10` and tune to the measured
    speech/gap targets, room tone ducked 2 dB, holds cut
    music + sfx with a 30 ms out / 250 ms in), then a two-pass linear loudnorm to -14 LUFS.
+   For an uploaded voiceover, use `--voice-as-is`; it bypasses voice processing and mix loudness mastering.
    Same take again: `--score-seed <seed from score.json>`. Different take: just re-run (new key/motif/tempo).
-7. **QA (mandatory)**: `$PY tools/audio_qa.py <slug>` -> out/audio_report.md. Legacy checker thresholds do not replace the
-   owner gate: VO -14 LUFS integrated / TP < -1 dBTP; speech music -32 to -36 LUFS and 18-22 dB below VO; gap music <= -24 LUFS.
+7. **QA (mandatory)**: `$PY tools/audio_qa.py <slug>` -> out/audio_report.md. For generated narration, VO targets -14 LUFS
+   integrated / TP < -1 dBTP; for uploads, report the preserved source level without normalization. In both paths, speech
+   music must be 18-22 dB below VO and gap music <= -24 LUFS.
    Record aligned-stem values and windows in `preflight_report.md`; horror
    melodic music <= 45 % of runtime (REF4 says ~35 %: the bed/drone does not count), score escalation +3..+9 LU (first 18 %
    vs 70-88 %; REF4 4-6), no digital silence, holds at voice + room tone level, earshot critique without critical rows.
