@@ -1,4 +1,8 @@
 # STORY ENGINE — mandatory rules for every RBLX ANIMATES script (v3)
+
+**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` controls shot timing and camera rules. Every complete sentence is one
+1.2-3.5 s shot with a hard cut at the sentence boundary. Start each new scene with a 1.5-2.5 s establishing shot. The
+average-shot, cuts-per-minute, insert and hold guidance below is historical and must not override those requirements.
 Supersedes the length/ending parts of `STORY.md` (still valid for premise + originality). Checked by `tools/story.py`.
 Source playbook: `RBLX_Animates_60_Unique_Story_Scripts_v2.pdf` -> `engine/stories/episodes.json` (`story.py parse|list|show`).
 
@@ -30,11 +34,10 @@ Source playbook: `RBLX_Animates_60_Unique_Story_Scripts_v2.pdf` -> `engine/stori
 | 77-88 s | CTA + final mystery | 20-30 | rule 4 |
 Every line must give the animator a picture. If a line cannot be shot, cut it.
 
-## 3. Shot count (why not "6-8 shots")
-The PDF asks for "6-8 purposeful shots". We treat that as **6-8 story beats / setups (locations or camera set-ups)**, not a shot cap:
-our references cut every 0.84-2.2 s, and pacing.py targets an average shot of 1.4-2.2 s. For 80-90 s that is **35-55 shots** (v3.7: scale to the length, ~26-40 cuts per minute, up to 120 s)
-(story.py prints the target). Hold key beats (hook proof, the reveal, the cliffhanger message) 2.5-3.5 s; inserts (number ticks,
-impacts) may be < 0.8 s but at most 10 % of shots; nothing over 4 s without a camera move.
+## 3. Shot count and timing
+Treat "6-8 purposeful shots" as story beats/setups, not a shot cap. Plan one shot for each complete sentence, with a hard cut
+at each sentence boundary and a duration of 1.2-3.5 s. The sentence duration is the pacing constraint; do not force a
+cuts-per-minute or average-shot target. A prop insert is a shot only when it represents its own complete sentence/beat.
 
 ## 4. Narration style
 First person, past or present, consistent. Short sentences (<= 22 words; most 4-12). Specific nouns over adjectives (the cuff button,
@@ -71,13 +74,13 @@ lines). 4. `story.py check <slug> --episode N` must pass. 5. Write `beats.md` (b
 ## 8. QA checklist (in addition to the PDF's Creative QA)
 - [ ] Rule understood with sound off in 3 s? - [ ] Hero makes a meaningful choice? - [ ] Twist specific to this rule (could not be
 pasted into another episode)? - [ ] Plant in first 15 s, payoff in reveal? - [ ] Cliffhanger is a new concrete fact? - [ ] Final line
-invites a real A/B debate? - [ ] 307-345 words, story.py all ok? - [ ] No banned phrases, no cross-video repeats? - [ ] Every line
-shootable; 35-55 shots planned; >= 5 locations? - [ ] Horror: dread is earned, not shouted?
+invites a real A/B debate? - [ ] 307-345 words, story.py all ok? - [ ] No banned phrases, no cross-video repeats? - [ ] Every sentence shootable and
+planned as one 1.2-3.5 s hard-cut shot? - [ ] >= 5 locations? - [ ] Horror: dread is earned, not shouted?
 
 ## 9. Known conflicts with the PDF (decisions)
 - PDF hooks are often 14-20 words (4-5 s at 230 wpm). Rule implemented: the *rule must be spoken by 3 s* and the visual proof lands by
   3 s; the full hook line may run to ~4.5 s.
-- PDF "6-8 shots" -> treated as setups/beats; cinematic target is 35-55 shots (section 3).
+- PDF "6-8 shots" -> treated as setups/beats; legacy cinematic shot-count targets are superseded by the owner sentence-shot rule.
 - PDF beat times total 72 s + cliffhanger + CTA ≈ 85 s; fine. But some PDF engagement lines end on a statement, not a question
   (e.g. Ep 3 "the next train arrives with one more passenger"); the question still sits before "Comment" — accepted.
 - Some fixed PDF lines switch narrator person (Ep 1 "he"); bridge them (section 4).

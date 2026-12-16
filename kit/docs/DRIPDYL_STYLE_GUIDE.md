@@ -1,5 +1,10 @@
 # DRIPDYL_STYLE_GUIDE.md: camera, motion and narration rules for the RBLX ANIMATES kit (v1, 2026-11-17)
 
+**Owner override (2026-12-16):** follow `VIDEO_QA_GATES.md` for every episode. This guide's research and historical camera
+recipes are reference only; they do not authorize two speaking/acting characters in a tight frame, off-axis framing, or
+unlisted camera moves. Use only a static camera, a motivated push-in up to 10%, or a follow-pan for a walking character,
+with at most one move and its reason listed in `SHOT_LIST.md`.
+
 Source: Gemini (Hydrogen, Task mode) read the public repo (SKILL.md, cams.py, shotlib.py, motion.py, core.py, tts.py,
 post.py, gap report) and wrote this guide. Claude then checked every code claim against the kit on the Mac.
 Tags: **[verified]** = matches the code; **[corrected]** = Gemini was wrong, the fix is ours; **[Gemini]** = a target or

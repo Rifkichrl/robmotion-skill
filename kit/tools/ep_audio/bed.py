@@ -37,7 +37,7 @@ else:
                         '--out', A + 'bed.wav'], check=True)
         note = f'Bed: original score composed by tools/score.py (mood {mood}), numpy only, no samples. Free to use.'
     cfg['bed'] = dict(cfg.get('bed', {}), file='{A}bed.wav')
-    cfg['bed'].setdefault('under_db', 7); cfg['bed'].setdefault('duck_db', 3.5); cfg['bed'].setdefault('fade_out', 2.0)
+    cfg['bed'].setdefault('under_db', 10); cfg['bed'].setdefault('duck_db', 10); cfg['bed'].setdefault('fade_out', 2.0)
 json.dump(cfg, open(cfg_p, 'w'), indent=1)
 open(EP + '/MUSIC_LICENSE.txt', 'w').write(f'{datetime.date.today()}  {note}\n'
     'Never use CC BY-NC music. Commercial songs mixed into the file can get a business account\'s reel muted or claimed.\n')

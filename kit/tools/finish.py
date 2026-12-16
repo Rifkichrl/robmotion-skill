@@ -4,7 +4,7 @@ python tools/finish.py <slug> [--no-captions] [--music-source score|house|none] 
 reads  videos/<slug>/frames/####.png, audio/voice.wav, audio/words.json, audio/cues.json (+ beats.json, see docs/AUDIO.md)
 music  default (config "music_source": "score"): tools/score.py writes a NEW original score for this video from its beat map
        (mood from --mood / story.json / config "score_mood"), copied to audio/music.wav and mixed as is (it is already
-       shaped per beat), side-chain ducked under the voice (--duck-db, default -5).
+       shaped per beat), side-chain ducked under the voice (--duck-db, default -10).
        --music path: that file instead (old behaviour, per-beat gain automation from beat cues applied).
        --music-source house: the first file in studio/music/ (the old house bed, sped up --music-speed). Avoid: it is the
        repetitive track the user does not want; kept only for backward compatibility.
@@ -26,10 +26,10 @@ ap.add_argument("--no-music", action="store_true")
 ap.add_argument("--music-source", default=CFG.get("music_source", "score"), choices=["score", "house", "none"])
 ap.add_argument("--mood", default="")
 ap.add_argument("--score-seed", default="")
-ap.add_argument("--duck-db", default=str(CFG.get("duck_db", -5)))
+ap.add_argument("--duck-db", default=str(CFG.get("duck_db", -10)))
 ap.add_argument("--amb", default=CFG.get("ambience", "room"))   # "none" = no room tone
 ap.add_argument("--amb-db", default="0")
-ap.add_argument("--voice-clarity", action="store_true")  # v3.7 OPTION (mix D, MUSIC_RESEARCH.md); not default until the user approves the A/B
+ap.add_argument("--voice-clarity", action="store_true")  # v3.7 EQ option; config.json controls whether it is enabled by default
 ap.add_argument("--audio-only", action="store_true")  # stop after the mastered mix (no frames needed)
 ap.add_argument("--captions", default="v2", choices=["v2", "ass"])  # v2 = grouped words + accent colour (Pillow); ass = old one-word style (needs libass)
 o = ap.parse_args()

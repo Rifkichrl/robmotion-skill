@@ -6,7 +6,7 @@ Exit code 0 = PASS, 1 = FAIL, 2 = cannot run (missing inputs). Writes videos/<sl
 
 Checks (each prints [ok]/[FAIL]/[warn] with the measured number and the rule it is held to):
   1. pacing          tools/pacing.py <slug> (FAIL rows fail the gate, FIX rows warn)
-  2. audio           tools/audio_qa.py <slug> --quick, then out/audio_measure.json: -15..-13 LUFS, true peak <= -1 dBTP
+  2. audio           tools/audio_qa.py <slug> --quick, then out/audio_measure.json: -15..-13 LUFS, true peak < -1 dBTP
   3. transition SFX  each cut cue (kind flash/whip/push) in audio/cues.json: onset in the final mix within 2 frames of the
                      cut and >= +10 dB over the 400 ms bed before it (R3-2: a +3 dB whoosh is inaudible)
   4. transitions     measured from the rendered frames (frames/ or, if cleaned, decoded from out/final_nocaptions.mp4):
@@ -68,8 +68,8 @@ def check_audio(slug, vdir):
         return
     m = json.load(open(mp))
     lufs, tp = m.get("lufs"), m.get("true_peak_dbtp")
-    ok = lufs is not None and -15 <= lufs <= -13 and tp is not None and tp <= -1.0
-    add("ok" if ok else "FAIL", "audio loudness", f"{lufs} LUFS (target -15..-13), true peak {tp} dBTP (<= -1)")
+    ok = lufs is not None and -15 <= lufs <= -13 and tp is not None and tp < -1.0
+    add("ok" if ok else "FAIL", "audio loudness", f"{lufs} LUFS (target -15..-13), true peak {tp} dBTP (< -1)")
     sil = m.get("digital_silence_frac", 0)
     add("ok" if sil <= 0.02 else "FAIL", "audio silence", f"digital silence {sil:.1%} (<= 2 %: room tone fills holds)")
 

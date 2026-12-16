@@ -1,5 +1,11 @@
 # Camera: recipes and rules (rbx/cams.py)
 
+**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` is authoritative for every future episode. This document describes
+available camera APIs, not permission to use every recipe: use only static, one motivated <=10% push-in, or a follow-pan
+for a walking character; one movement maximum per shot, with its reason in `SHOT_LIST.md`. Keep the camera eye-level and
+obey sentence-bound hard cuts and per-shot contact-sheet approval. The older recipe table below is superseded wherever it
+conflicts.
+
 Research summary: the reference channels vary shot TYPE every cut, keep most moves gentle, and save big moves (whip, crash
 zoom, dolly zoom) for beats. Subjects fill 40-70% of the vertical frame; top 10% and bottom 20% stay clear for captions/UI.
 

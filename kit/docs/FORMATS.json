@@ -124,32 +124,33 @@
    },
    "cutting": {
     "avg_shot_s": [
-     1.5,
-     1.9
+     1.2,
+     3.5
     ],
     "cuts_per_min": [
-     26,
-     40
+     17,
+     50
     ],
-    "basis": "measured: both IG refs ~30 cuts/min, avg ~2.0 s"
+    "basis": "owner rule: one complete sentence per 1.2-3.5 s shot; hard cut at sentence boundaries"
    },
    "mix": {
     "bed_under_voice_lu": [
-     6,
-     8
-    ],
-    "bed_under_voice_speech_lu": [
-     9,
+     10,
      12
     ],
-    "duck_db": [
-     3,
-     5
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
+    "duck_db": [
+     8,
+     12
+    ],
+    "bed_gap_lufs_max": -24,
     "master_lufs": -14,
     "true_peak_dbtp": -1.5,
     "voice_clarity": "OPTION mix.py --voice-clarity (MUSIC_RESEARCH mix D). NOT default: waiting for the user's A/B verdict (A_base_m vs D_fix_m)",
-    "current_default": "EP1 style: bed ~3.4 LU under voice, -5 dB duck, no EQ (user said it dulled the voice)"
+    "current_default": "Owner override: VO -14 LUFS; music -32 to -36 LUFS during speech (18-22 LU under VO); sentence-gap music <= -24 LUFS; duck 8-12 dB"
    },
    "sfx_density": "medium: whoosh on every cut/transition, 1 hit per reveal, 6-12 SFX/min (Gemini, low confidence)",
    "captions": {
@@ -379,24 +380,29 @@
    },
    "cutting": {
     "avg_shot_s": [
-     1.5,
-     2.2
+     1.2,
+     3.5
     ],
     "cuts_per_min": [
-     26,
-     40
+     17,
+     50
     ],
-    "holds": "4-6 s only on dread beats ([hold], max 3)"
+    "holds": "Every sentence-shot, including a held dread beat, remains 1.2-3.5 s"
    },
    "mix": {
     "bed_under_voice_lu": [
-     8,
-     10
+     10,
+     12
+    ],
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
     "duck_db": [
-     4,
-     6
+     8,
+     12
     ],
+    "bed_gap_lufs_max": -24,
     "rule": "near-silence 0.3-0.8 s before scares, then hit; melodic <= 45 % runtime"
    },
    "sfx_density": "low but loud hits (creaks, knocks, impacts)",
@@ -462,23 +468,28 @@
    },
    "cutting": {
     "avg_shot_s": [
-     1.4,
-     1.9
+     1.2,
+     3.5
     ],
     "cuts_per_min": [
-     28,
-     40
+     17,
+     50
     ]
    },
    "mix": {
     "bed_under_voice_lu": [
-     8,
-     8
+     10,
+     12
+    ],
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
     "duck_db": [
-     3,
-     3
+     8,
+     12
     ],
+    "bed_gap_lufs_max": -24,
     "rule": "music stops dead on the punchline, restarts next beat"
    },
    "sfx_density": "high (pops, boings, bonks)",
@@ -545,24 +556,29 @@
    },
    "cutting": {
     "avg_shot_s": [
-     1.6,
-     2.2
+     1.2,
+     3.5
     ],
     "cuts_per_min": [
-     26,
-     36
+     17,
+     50
     ],
-    "holds": "tear ECU 1.5-2 s push-in"
+    "holds": "Emotional holds remain one 1.2-3.5 s sentence-shot; any push-in is <=10%"
    },
    "mix": {
     "bed_under_voice_lu": [
-     8,
-     10
+     10,
+     12
+    ],
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
     "duck_db": [
-     2,
-     3
+     8,
+     12
     ],
+    "bed_gap_lufs_max": -24,
     "rule": "swell into the reveal, thin to piano under the last line"
    },
    "sfx_density": "low",
@@ -627,22 +643,27 @@
    "cutting": {
     "avg_shot_s": [
      1.2,
-     1.7
+     3.5
     ],
     "cuts_per_min": [
-     32,
-     46
+     17,
+     50
     ]
    },
    "mix": {
     "bed_under_voice_lu": [
-     6,
-     6
+     10,
+     12
+    ],
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
     "duck_db": [
-     5,
-     6
+     8,
+     12
     ],
+    "bed_gap_lufs_max": -24,
     "rule": "riser into chase, beat drop on action, cut on capture; bass shelf on the bed"
    },
    "sfx_density": "high",
@@ -705,23 +726,28 @@
    },
    "cutting": {
     "avg_shot_s": [
-     1.5,
-     1.9
+     1.2,
+     3.5
     ],
     "cuts_per_min": [
-     26,
-     40
+     17,
+     50
     ]
    },
    "mix": {
     "bed_under_voice_lu": [
-     6,
-     8
+     10,
+     12
+    ],
+    "bed_under_voice_speech_lu": [
+     18,
+     22
     ],
     "duck_db": [
-     3,
-     5
-    ]
+     8,
+     12
+    ],
+    "bed_gap_lufs_max": -24
    },
    "sfx_density": "medium",
    "captions": {

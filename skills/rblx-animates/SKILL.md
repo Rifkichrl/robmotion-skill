@@ -13,6 +13,11 @@ EP2 "The Poor Boy Who Bought the School" and EP3 "I Told ONE Secret. By Lunch, E
 The work is long (about 5 hours, 2.5 of them unattended rendering) and the person cares about each stage, so the line has
 **approval gates**. Treat them as part of the craft, not bureaucracy: every gate exists because skipping it once cost hours.
 
+**Owner override (2026-12-16):** read `references/VIDEO_QA_GATES.md` before planning shots or mixing audio on every episode.
+It overrides conflicting timing, camera, framing, background, character-count, music-level, preview and render instructions
+in this skill or its references. The per-shot contact sheet and pre-final audio report are blocking approval gates: do not
+start a final render until both pass and the owner explicitly approves them.
+
 | # | Stage | Gate (stop and wait for the person) |
 |---|---|---|
 | 0 | Setup check | - |
@@ -21,7 +26,7 @@ The work is long (about 5 hours, 2.5 of them unattended rendering) and the perso
 | 3 | Music question | **Music answer** (their track or the default) |
 | 4 | Voice take | - (owner 2026-11-20: the house narration "v3" (`narrate_house.py`) is the approved sound, no more samples; the full take is made directly, must pass ears_check, and the owner hears it with the look-dev/final) |
 | 5 | Meme SFX + mix | - (they hear it with the voice gate or the final) |
-| 6 | Shots + low-res QA | - |
+| 6 | Shot list + every-shot still QA | **Passing labelled contact sheet + pre-final audio measurements approved** |
 | 7 | Look-dev stills | **Look OK** |
 | 8 | Final render + finish | - |
 | 9 | Delivery + wrap-up | **Never post** without an explicit yes for that exact file |
@@ -131,10 +136,12 @@ script, title or characters. The proven method (2026-11-17, 16 videos, `RESEARCH
 - **The rule solves the crisis in reverse** (lie on purpose to shrink into the vent; the useless toast power floats the bus).
 - **Visible counters/progress bars** (BRAD'S CRUSHES: 212 -> 0, word counts, 0 -> 8,000,000,000) act as a clock.
 - **Pace 3.8-4.9 words per second** (dripdyl 3.7-4.2, In-this-world hits 4.1-4.9). Near-zero dead air.
-- **Cuts every 0.5-2.5 s**, camera never still, 2D face swaps on the beat, anime overlays (sweat drops, "!", hearts, comic
-  starbursts), 1-3-word yellow/white captions with a heavy black stroke.
-- **Music changes mood with the story** (playful -> tense -> warm/triumphant) and drops to silence for a wait; SFX on
-  nearly every cut.
+- **Visual timing follows `references/VIDEO_QA_GATES.md`, not this historical research:** one complete sentence per 1.2-3.5 s
+  shot, hard cut at the sentence boundary. Camera movement is limited to the three approved options and is not required on
+  every shot. Face acting and overlays may follow the beat; captions stay in the lower third without covering faces.
+- **Music changes mood with the story** only within the measured owner levels: -32 to -36 LUFS during VO (at least 18 dB
+  below it), no louder than -24 LUFS in sentence gaps. SFX may punctuate cuts or action only when important words remain
+  clear.
 - **Endings:** a callback gag (dripdyl: "I've been up here for 3 days"), an emotional truth line, a rule-reversal twist, or a
   cliffhanger question that sets up Part 2. Most have no like/share CTA; one used an open comment prompt.
 - **Runtimes split in two:** In-this-world rule stories 37-57 s, and storyline/game stories 135-180 s. Titles: 2-6 words +
@@ -195,13 +202,10 @@ Then write the script. The model for structure and density is `examples/EP3_frie
   is written against them (rhythm, sentence length, jokes, endings), then checked for AI-slop phrases ("little did I
   know", "in a world where", "everything changed", "it was then that", stacked adjectives, morals spelled out). A
   generic AI script is never shown to the owner.
-- **First 3 seconds decide "stayed to watch" (check before approval, every format):** frame 0 is motion or the weirdest
-  picture of the video (open on the climax image or the rule happening), never a static phone screen, a text wall or a
-  character standing; sentence 1 is a world rule or an absurd consequence ("I did X and Y happened"), never backstory -
-  the twist word lands by 2.5 s; a sharp SFX inside 0.5 s; voice starts at full energy with no silence; only one thing to
-  read (1-2-word captions, no UI paragraph); 2-3 cuts or one big camera move before 3 s; the stakes read on mute.
-  Our EP3/EP4 openings failed this (backstory sentence, twist word at ~4 s, static phone UI for 2 s; Gemini comparison
-  2026-11-17). Write the 0-3 s plan (frame, words, SFX, cuts) on the white card next to the title.
+- **First 3 seconds decide "stayed to watch" (check before approval, every format):** frame 0 is a readable, story-matched
+  image of the rule/action, never a text wall or empty set; sentence 1 is a world rule or absurd consequence, never
+  backstory; voice starts without silence; keep captions/UI legible. Respect the owner shot rule: no forced 2-3 cuts or big
+  camera move before 3 s. Write the opening sentence, shot, set and permitted camera choice on the shot list.
 - **Viral rules (In this world / Big Game):** apply "What the winners do" in section 2: premise in sentence 1 shown in
   frame 1, rule + cost in sentence 2, 3-4 absurd world examples, "And me?", "Until one night", the rule used in reverse,
   an on-screen counter where the premise has a number, deadpan one-line tags after absurd beats. Build the story around
@@ -351,15 +355,29 @@ takes ("[deadpan] Bruh."). Never use ripped meme clips: they get reels muted or 
    (existing files are skipped, so it never double-spends).
 2. `audio/mix_cfg.json`: which file(s) play for each cue label, per-label gain, extras, and the bed (`examples/EP3_friend_secret/audio/mix_cfg.json`).
    `python3 bed.py` picks or composes the bed (section 4), then `python3 mix.py` then `python3 qa_audio.py` (must print PASS).
-3. Levels by measurement: -14 LUFS, true peak <= -1.5 dB, meme hits inside word gaps, tails over speech <= -10 dB under the
-   voice, bed clearly under the voice with an 8 dB dip under each hit. The mixer peak-normalises every sound, so dense sounds
-   (a phone buzz) come out louder than sparse ones: lower their gain and fade their tails.
+3. Levels by measurement: VO target -14 LUFS integrated and < -1 dBTP; during speech, music -32 to -36 LUFS and 18-22 dB
+   below VO; during sentence gaps, music no louder than -24 LUFS. Duck automatically under speech. Meme hits may pop
+   briefly but must not overlap important words. These owner limits override older music-bed/duck values in this skill and
+   its references. Record the VO level/true peak, music-under-speech LUFS, their difference, and music-in-gap LUFS in the
+   pre-final report; read `references/VIDEO_QA_GATES.md`.
 4. You cannot hear. Say which you used: measurements, or a Gemini listening report (the person uploads the mp3 at
    gemini.google.com; ask about voice clarity over the bed and whether any effect is too loud). The person's ear decides.
 
 ---
 
 ## 7. Animation (shots, low-res QA)
+
+**Read `references/VIDEO_QA_GATES.md` first.** It is the binding owner policy and overrides conflicting guidance below and
+in camera, animation, format, music and audio references. Before code/render, create `videos/<slug>/SHOT_LIST.md`: exact
+script sentence, one primary character, shot type, named background set, duration, and camera movement + story reason for
+each numbered shot. One complete sentence = one 1.2-3.5 s shot; hard cut at the sentence boundary. Each new location starts
+with a 1.5-2.5 s wide establishing shot. Use one primary speaking/acting character, readable three-layer sets, dialogue
+shot/reverse-shot, A screen-left/B screen-right on one 180-degree axis, eye-level camera, complete face with 8-12% headroom,
+dialogue scale 50-70% frame height and captions in the lower third. Only static, <=10% motivated push-in, or follow-pan for
+a walking character is permitted (one move max per shot). Measure near-black pixels on every QA still: max(R,G,B)<18 must
+be <=40%, except explicit, readable night scenes. The owner must approve a labelled contact sheet with one still per shot
+and the pre-final audio report before any final render. See the reference for the complete still checklist, two-round fix
+limit and measured audio gate.
 
 Read `references/CLEAN_ANIMATION.md` (the shot grammar and the EP2 post-mortem) and copy patterns from
 `kit/templates/EP2_poor_boy_school_shots.py` and `examples/EP3_friend_secret/shots*.py`. Write `<ep>/shots.py`:
@@ -383,32 +401,30 @@ The grammar that makes it look clean (each rule fixed a mistake the channel owne
 - **Acting:** `belly_laugh`/`crowd_laugh(target=...)` keep heads on the target (laughing kids "dancing" or looking away
   was a real complaint); `kneel_down` instead of a pose snap; heads down means head down, not turned away.
 - **Readable props and screens:** phone/app/game screens are real UI images straight-on and big, never a number on a slab.
-- **Camera and motion follow `references/DRIPDYL_STYLE_GUIDE.md`** (per-beat camera recipes with real `cams.py`
-  calls, framing, focus, blur, motion density, pre-render pass/fail checklist; Gemini-written, checked against the code).
-  EP4 root causes: 31 of 34 cameras were `frame_on` straight-on (pitch 4, 35 mm, 6 % push, f/2.8 focused between
-  characters), 25 of 69 shots idle-only and 1 `strike()` in 96 s, shutter 0.5 on every shot including frame 0.
-  **Kit v5 (2026-11-17) makes the fixes the defaults:** `frame_on` alternates +/-22 deg yaw, pitch -4, 45 mm, 15 % push
-  from frame 1, f/2.8 solo / 5.6 two-shot, focus on `chars[0]`'s head; motion blur is off unless a shot calls
-  `look.motion_blur(0.35-0.5)` (whips, crash zooms, throws, runs); `mo.strike(ch, t, pose, **mo.SNAP)` for comedy hits.
-  You still choose: pass only the active character(s) to `frame_on`; use the beat recipes (crash_zoom, whip_pan, dutch,
-  impact_shake, run_follow, hero_low, ots) for at least a third of the shots and always for the hook; key a strike, turn
-  or gesture every 0.5-0.7 s; idle-only shots at most 15 % and never two in a row.
+- **Camera framing may use `references/DRIPDYL_STYLE_GUIDE.md` only where it does not conflict with
+  `references/VIDEO_QA_GATES.md`.** Legacy recipes prescribing whip, orbit, dutch, crash zoom, extra pushes or other
+  unlisted moves are not permitted by default.
+  `frame_on` may frame the actor, but disable its automatic alternating yaw and 15% push unless the approved shot list
+  explicitly calls for one of the owner's allowed moves. Motion blur does not authorize an unlisted camera move.
+  `mo.strike(ch, t, pose, **mo.SNAP)` remains available for acting.
+  You still choose: pass only the active character to `frame_on` except for explicit establishing/crowd shots; key acting
+  to the words without adding unapproved camera moves.
 - **Smooth like the winners (apply and judge on the contact sheet):** no linear keys - ease in-out for moves, overshoot
   ease-out for pops and reactions, ease-in for falls; 2-3 frames of anticipation before jumps, throws, kneels and pick-ups;
   snap into an impact or shock pose in 3-6 frames and hold 8-12 frames with tiny drift; 5-10 deg torso/shoulder counter-
-  rotation and head tilt on every pose (Gemini: our upper bodies stay "squared off"); 3/4 low or high angles for reactions
-  instead of flat eye-level mediums; the camera always alive (5-8 % eased push-in on every static shot, whip pans or
-  match-cut zooms between places); face swaps stepped, 1-2 frames **before** the sound, shock/anger/laugh mouths 20-30 %
-  bigger, each big face swap with a head tilt or shoulder pop; motion blur only on fast flights, projectiles and whips,
-  never on holds or frame 0; cuts every 0.5-2.5 s (ours already average ~1.4 s: 69 shots in 96 s). Overlays that carry
+  rotation and head tilt on every pose (Gemini: our upper bodies stay "squared off"); eye-level camera by default (the
+  owner gate overrides legacy low/high-angle recipes); face swaps stepped, 1-2 frames **before** the sound, shock/anger/laugh
+  mouths 20-30 % bigger, each big face swap with a head tilt or shoulder pop; motion blur only where story action calls for
+  it, never on a still hold or frame 0; hard cuts at sentence boundaries, 1.2-3.5 s (the owner gate overrides older
+  0.5-2.5 s and word-boundary cut targets). Overlays that carry
   the premise: floating counters, comic starbursts ("STRIKE THREE!"), phone pop-ups, sweat drops, "!" and hearts. Keep
   in-world UI in the top 60 % so captions never collide with it. 60 fps is a test (render cost doubles), not a default.
   Indoor and night scenes: test +10-15 % exposure at look-dev so characters pop on a phone (Gemini); the person decides.
 - **Prop contact:** Gemini saw props hovering in front of flat hands (EP4 books, keyboard, paycheck; EP3 handshake, phone,
   money bag). Use `hold()` for every held prop and treat any NOTOUCH/PROPFLOAT flag as a blocker, then check those exact
   beats on the 2 fps contact sheet.
-- **SFX on the picture:** a whoosh or pop on every cut and face swap and a hit on every impact, mixed under the voice;
-  the bed should rise, drop out or change with the story's turns (Gemini: our bed "stays at one flat energy").
+- **SFX on the picture:** place relevant effects on cuts/face swaps/impacts only when they do not mask important words;
+  leave important VO unobstructed. Ducking and music levels must pass the owner audio gate.
 - **Look:** `look.STYLE="clean"`, `cast.CLEAN=True` (crisp, matte, neutral, not blue), night like reference
   `references/REF_IG_Dfe8B5Hs3G6.md`, day like `references/REF_IG_Dfs43n3oWqx.md`. Never judge the look from low-res frames.
 
@@ -419,9 +435,8 @@ The grammar that makes it look clean (each rule fixed a mistake the channel owne
 **Learned from the blocky-shorts build (2026-11-18; the owner rated its output good; our Blender animation stays):**
 the same story was made with the Remotion blocky-shorts skill (`~/RobloxStories_tmp/blocky_laugh`, notes in
 `BLOCKY_SHORTS_PIPELINE.md`). What made it work, applied to every Blender episode:
-- **A shot table before any code:** one row per shot (id, anchor word, set, beat, lens), every shot 0.75-2.2 s, mean
-  ~1.35 s (74 shots in 100 s); a cut on the word that changes the picture. Write it as a planner file that prints
-  warnings and a SHOTS.md, then keep `shots.py` keyed to the same words.
+- **A shot table before any code:** `SHOT_LIST.md` follows the owner-required per-shot schema above. Legacy 0.75-2.2 s,
+  mean-shot and word-change cuts are superseded by the 1.2-3.5 s sentence-boundary rule.
 - **The rule on screen in every frame:** a prop over every head that shows the rule (battery: `rbx/battery.py`
   `battery_hud`; counters, timers) plus a straight insert of it at EVERY number change, with a ding/charge or
   power-down sound on it.
@@ -431,8 +446,9 @@ the same story was made with the Remotion blocky-shorts skill (`~/RobloxStories_
 - **Lens numbers before any render:** LENS_IN (lens inside a body), BLOCKED (a body between lens and face), FACING (the
   face turned to the lens, dot > 0.3), FRAME (face inside a 6 % margin), NEAR (a body within 0.75 m of a fixed lens unless
   it is a planned over-the-shoulder). All clean, then render.
-- **Critic the whole film, shot by shot, at least 3 rounds:** a labelled sheet of the middle frame of every shot (the
-  low-res pass below gives it), fix, repeat, before look-dev and the final.
+- **Critic every shot:** render a labelled still from every shot and inspect the contact sheet. Fix failures for at most
+  two rounds; report remaining failures and stop. A passing sheet and pre-final audio report require explicit owner
+  approval before final.
 - **Vertical framing:** the 9:16 frame is ~30 deg wide: two people 2.3 m apart need the lens ~4 m back; seat a pair
   <= 1.9 m apart and cheat both faces toward the lens; head-down (powered-off, sad) poses get a low lens; in face
   close-ups the head prop sits lower and smaller so it is not cut at the top.
@@ -442,24 +458,18 @@ the same story was made with the Remotion blocky-shorts skill (`~/RobloxStories_
   more. The channel's caption style (colour, font, animation) is the owner's pick from 3 options and is written to
   `references/LOOK.md`; keep 1-2 words, inside the safe zone (centre ~65-68 % height, 12 % side margins), at most 2
   lines, synced to the voice. Mute test: muted and with the name hidden, would someone still know it's ours?
-- **Sound (owner 2026-11-19):** the music bed must be clearly audible: ~7 dB under the voice in speech (kit `qa_audio.py`
-  "bed in preview" 6-8 dB; the blocky mix's 15+ dB was inaudible and the owner noticed), plus a pop, swoosh or boom on
-  every payoff. Previously: the In-this-town bed side-chain ducked under the voice and dropped out for the one awkward-silence beat;
-  ~30 kit SFX on story beats (ding on every charge, power-down on every switch-off, thunder on lightning, a rimshot on
-  the last gag); -14 LUFS, true peak -1.5 dB.
-
 **Low-res pass + QA:** `Blender -b --factory-startup -P ~/RobloxStories/tools/ep_lo.py -- <slug> all` (detached), then read
-`render_lo.log`. Flags: FLOAT, CLIP, HALF, CUTOFF, TINY, NOTOUCH, PROPFLOAT, EYELINE, AWAY, BLOCKED. Fix every one or write
-down why it is acceptable (e.g. AWAY on a POV phone shot where the holder's head is hidden on purpose). Then make a 2 fps
-contact sheet and **look at it** - flags cannot see "uncanny". EP3 went from 280 flags to 31 accepted ones.
+`render_lo.log`. Flags: FLOAT, CLIP, HALF, CUTOFF, TINY, NOTOUCH, PROPFLOAT, EYELINE, AWAY, BLOCKED. Fix every FAIL before
+still QA. Automated flags and sampled 2-fps sheets do not replace the required one-still-per-shot contact sheet or its
+approval. The owner-mandated -32 to -36 LUFS music-under-speech limit supersedes legacy ~7 dB targets. After fixing the
+low-res pass, render one representative still from every shot, inspect the labelled contact sheet and complete
+`out/preflight_report.md`.
 Then run the viral gate: `python3 ~/RobloxStories/tools/ep_viral_check.py <ep>` (static, no render: idle-only shots,
 actions per second, recipe cameras, hook move, frame-0 blur, first word, words/s, silences, meme pauses, hook word time from
 `story.json` "hook_word", tagged TTS lines, outro). 0 FAIL before look-dev; EP4 fails 8 of its checks.
-**Motion density gate (owner 2026-11-19; miro: "the strongest signal" - in 9 of 10 channels the viral Shorts move more
-than the same creator's weak ones):** >= 1 keyed action (strike, gesture, turn, react) per 0.7 s, >= 35 % of shots on a
-recipe camera (crash_zoom, push_in, dutch, hero_low, dolly_zoom, run_follow, whip...), a push or move on EVERY shot, no
-shot static for more than 2 s, and night scenes keyed bright enough to read on a phone. These viral-check lines must PASS
-before look-dev (the voice lines follow section 5).
+**Motion density gate (owner 2026-11-19):** keep character acting purposeful and keyed to the narration. Older requirements
+for recipe-camera quotas, a camera move on every shot or a maximum static hold are superseded; camera movement must follow
+the owner's three permitted options and the reason recorded in `SHOT_LIST.md`. Night scenes must still read on a phone.
 
 **Going faster with a team (optional):** for 60+ shots, split the work: a Manager/QA agent owns `shots.py` (shared helpers)
 and the kit, Blender A owns `shots_a.py`, Blender B owns `shots_b.py` (`shots.py` execs both). They coordinate through an
@@ -478,6 +488,13 @@ the reference notes, and send them. Say what you measured (brightness, blue cast
 
 ## 9. Final render and finish
 
+**Blocking gate before `ep_final.sh`:** complete the shot list, render and inspect a labelled still from every shot, pass every
+item in `references/VIDEO_QA_GATES.md`, and send the contact sheet plus `out/preflight_report.md` to the owner. The report
+must include measured pre-final VO (-14 LUFS target and < -1 dBTP), music during speech (-32 to -36 LUFS), voice/music
+difference (>=18 dB), and music during sentence gaps (<= -24 LUFS). Remix and remeasure any failure. Fix still failures in
+at most two rounds; if any remain, report them and stop. **Wait for the owner's explicit approval of the passing contact
+sheet and audio report before starting the final render.**
+
 ```bash
 cd ~/RobloxStories && zsh tools/ep_final.sh <slug> 32          # one Blender run per shot, lock + disk guard, ~1.4 min per second of video
 python3 tools/ep_eta.py videos/<slug>                          # ETA from screen time
@@ -489,7 +506,8 @@ buttons, all centred, with captions moved down to y 0.68.
 
 Before delivering, make a 1 fps contact sheet of the final and look at every tile: readable screens, nobody floating or cut
 off, captions not covering important text. Report anything you saw. Give progress updates with ticks and an honest ETA
-while rendering (people ask "is it stuck?": answer with frame counts and the last frame time).
+while rendering (people ask "is it stuck?": answer with frame counts and the last frame time). After encoding, measure and
+report final integrated LUFS and true peak, plus voice/music LUFS during speech, their difference, and music LUFS in gaps.
 
 ---
 
@@ -592,6 +610,7 @@ own story, visual hook, sets and cast.
 | `references/MUSIC_PLAYBOOK.md`, `MUSIC_RESEARCH.md` | music question, research |
 | `references/VOICE_SPEC.md`, `AUDIO.md`, `GEMINI_AUDIO_NOTES.md` | voice, mix, listening checks |
 | `references/CLEAN_ANIMATION.md`, `ACTING.md`, `LOOK.md`, `REF_IG_*.md` | shots, acting, look |
+| `references/VIDEO_QA_GATES.md` | every episode: mandatory background, framing, camera, audio, contact-sheet and final-render gates; overrides conflicting older rules |
 | `references/DAILY_PIPELINE.md`, `TEAM_AGENTS.md` | the day plan, parallel agents |
 | `references/LESSONS.md` | before any work: every mistake already paid for |
 | `references/GROWTH_LOOP.md`, `CHANNEL_LOG.md`, `COMPETITORS.md`, `EXPERIMENTS.md` | growth loop, "check my reach", monetization |

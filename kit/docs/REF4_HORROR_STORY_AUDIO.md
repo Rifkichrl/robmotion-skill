@@ -1,5 +1,8 @@
 # REF 4 horror bible: story, narration, original sound (2026-11-13)
 
+**Owner override:** all audio-level and shot/camera recommendations in this reference are historical. For future episodes,
+follow `VIDEO_QA_GATES.md` and report its required measured VO/music levels before final approval.
+
 Source: REF 4 https://www.youtube.com/shorts/zzu-VJTRlM8 (crows / "the sliver"), cross-checked with REF 5 (same creator style).
 Visual target stays REF 1 (cinematic look, see LOOK.md / REFERENCES.md). Notes + timed transcripts:
 `~/RobloxStories/research/refs/ref4/` (cutlist_notes.md, transcript_timed.txt).

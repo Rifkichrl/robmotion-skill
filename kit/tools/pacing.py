@@ -1,23 +1,13 @@
-"""Pacing checker v3 (REF1 cinematic cutting) for a video BEFORE rendering: reads audio/words.json + the @S(...) shot
-list in shots.py.      python tools/pacing.py <slug> [--json] [--format in_this_world|horror|comedy|emotional_twist|chase_action|natural]
-Exit code 1 when any hard rule FAILS (so the pipeline can stop before a render).
+"""Pacing checker for a video BEFORE rendering: reads audio/words.json + the @S(...) shot list in shots.py.
+python tools/pacing.py <slug> [--json] [--format NAME]
 
-Targets (REF1, docs/REF1_CINEMATIC.md sec. 1 + 3.1, docs/STORY_ENGINE.md):
-    average shot      1.5-1.9 s (about 48 frames)                              FAIL outside 1.3-2.2
-    longest shot      <= 3.3 s, ever. Exception: emotional holds flagged with "[hold]" in the shot description
-                      (max 4.5 s, at most 3 per video)                         FAIL
-    shots < 0.6 s     at most 10 % (impact / flash cuts only)                  FAIL
-    words per shot    one picture per narration phrase: 2-8 words; > 9 words = two phrases on one picture  FAIL (>12) / FIX
-    cut on phrase     >= 60 % of cuts land on punctuation or after >= 2 words  FIX
-    prop close-ups    ~28 % of shots (ok 18-38 %): INSERT/MACRO/PROP in the description, or cams.insert/macro/prop_macro
-    shot-type variety >= 5 types; same type twice in a row <= 15 % of cuts
-    shot count / rate cuts per minute in the format's band (in_this_world 26-40/min; refs ~30/min)
-    narration         FORMAT band from docs/FORMATS.json (v3.7): in_this_world/horror/comedy 255-290 wpm (measured
-                      high-view refs 262-293), chase 260-295, emotional 245-290, natural (legacy calm) 215-245;
-                      words in first 15 s per format (62-75); no gap > 0.45 s; length per format (up to 120 s)
-                      Format = --format, else videos/<slug>/story.json "format", else FORMATS.json default.
-Shot types are read from the description prefix ("INSERT:", "MCU", "AERIAL", "LOW", "TOP", "RUN", ...) and from the
-cams.* recipe the shot calls. Tag descriptions clearly; untagged shots count as "other"."""
+Owner shot gate: every complete sentence is one hard-cut shot lasting 1.2-3.5 s. Sentence-to-shot matching is recorded
+and reviewed in SHOT_LIST.md; this checker validates aligned per-shot durations. Overall average/cut rate, phrase word
+counts, inserts and shot-type variety are informational only.
+
+Narration checks still use the format data from docs/FORMATS.json: wpm, words in first 15 s, total length and gaps.
+Format = --format, else videos/<slug>/story.json "format", else FORMATS.json default.
+Shot types are read from the description prefix and cams.* recipe; tag descriptions clearly."""
 import json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -25,7 +15,7 @@ try:
     import format_preset as FP
 except Exception:   # FORMATS.json missing: keep the kit usable with the in_this_world numbers
     FP = None
-FALLBACK = dict(name="in_this_world", wpm=(225, 290), w15=(50, 75), length=(60, 120), cpm=(26, 40), avg=(1.5, 1.9))
+FALLBACK = dict(name="in_this_world", wpm=(225, 290), w15=(50, 75), length=(60, 120), cpm=(17, 50), avg=(1.2, 3.5))
 
 
 def fmt_targets(slug, argv):
@@ -106,12 +96,10 @@ def main(slug, as_json=False, argv=()):
     w15 = sum(1 for w in words if w["start"] < 15)
     gaps = [(i, round(words[i + 1]["start"] - words[i]["end"], 2)) for i in range(len(words) - 1)
             if words[i + 1]["start"] - words[i]["end"] > 0.45]
-    too_long = [s["id"] for s in shots if s["len"] > 3.3 and not s["hold"]]
+    too_long = [s["id"] for s in shots if s["len"] > 3.5]
     holds = [s for s in shots if s["hold"]]
-    bad_holds = [s["id"] for s in holds if s["len"] > 4.5]
-    short = [s["id"] for s in shots if s["len"] < 0.6]
+    short = [s["id"] for s in shots if s["len"] < 1.2]
     wordy = [s["id"] for s in shots if s["nw"] > 9 and not s["hold"]]
-    very_wordy = [s["id"] for s in shots if s["nw"] > 12 and not s["hold"]]
     on_phrase = 0
     for s in shots[1:]:
         prev = words[s["a"] - 1]["word"].strip() if s["a"] > 0 else "."
@@ -124,7 +112,6 @@ def main(slug, as_json=False, argv=()):
         types[s["type"]] = types.get(s["type"], 0) + 1
     repeats = sum(1 for a, b in zip(shots, shots[1:]) if a["type"] == b["type"] and a["type"] != "other") / max(1, n - 1)
     cpm = n / end * 60
-    cnt_ok = ft["cpm"][0] - 2 <= cpm <= ft["cpm"][1] + 2   # FAIL only well outside the format's cut-rate band
     rows = [  # (name, value, status) status: ok / FIX (soft) / FAIL (hard)
         ("format", ft["name"], "info"),
         ("length (s)", f"{end:.1f} (format {ft['length'][0]}-{ft['length'][1]})",
@@ -135,18 +122,15 @@ def main(slug, as_json=False, argv=()):
         ("words in first 15 s", f"{w15} (format {ft['w15'][0]}-{ft['w15'][1]})",
          "ok" if ft["w15"][0] <= w15 <= ft["w15"][1] else "FIX"),
         ("gaps over 0.45 s", str(gaps) if gaps else "none", "ok" if not gaps else "FIX"),
-        ("shots", f"{n} ({cpm:.0f}/min, format {ft['cpm'][0]}-{ft['cpm'][1]}/min)", "ok" if cnt_ok else "FAIL"),
+        ("shots", f"{n} ({cpm:.0f}/min; aggregate rate is informational)", "info"),
         ("average shot (s)", f"{avg:.2f} ({avg * 30:.0f} f, format {ft['avg'][0]}-{ft['avg'][1]})",
-         "ok" if ft["avg"][0] <= avg <= ft["avg"][1] else ("FIX" if min(1.3, ft["avg"][0]) <= avg <= max(2.2, ft["avg"][1]) else "FAIL")),
-        ("cuts/min vs REF_IG (~30)", f"{cpm:.0f}/min, avg {avg:.2f} s (ref ~2.0 s)",
-         "ok" if ft["cpm"][0] <= cpm <= ft["cpm"][1] else "FIX"),
-        ("shots over 3.3 s", str(too_long) if too_long else "none", "ok" if not too_long else "FAIL"),
-        ("[hold] shots", f"{len(holds)}" + (f" too long: {bad_holds}" if bad_holds else ""),
-         "ok" if len(holds) <= 3 and not bad_holds else "FAIL"),
-        ("shots under 0.6 s", f"{len(short)} ({len(short) / n:.0%})", "ok" if len(short) / n <= 0.10 else "FAIL"),
-        ("words per shot > 9", str(wordy) if wordy else "none",
-         "ok" if not wordy else ("FAIL" if very_wordy else "FIX")),
-        ("cuts on a phrase", f"{phrase_pct:.0%}", "ok" if phrase_pct >= 0.6 else "FIX"),
+         "info"),
+        ("cuts/min vs prior refs (legacy)", f"{cpm:.0f}/min, avg {avg:.2f} s", "info"),
+        ("shots over 3.5 s", str(too_long) if too_long else "none", "ok" if not too_long else "FAIL"),
+        ("shots under 1.2 s", str(short) if short else "none", "ok" if not short else "FAIL"),
+        ("[hold] shots", f"{len(holds)} (still subject to 1.2-3.5 s)", "info"),
+        ("words per shot > 9 (legacy)", str(wordy) if wordy else "none", "info"),
+        ("cuts on a phrase (legacy)", f"{phrase_pct:.0%}", "info"),
         ("prop close-ups", f"{ins:.0%} (target ~28 %)", "ok" if 0.18 <= ins <= 0.38 else "FIX"),
         ("shot types", ", ".join(f"{k} {v}" for k, v in sorted(types.items(), key=lambda x: -x[1])),
          "ok" if len([k for k in types if k != "other"]) >= 5 else "FIX"),

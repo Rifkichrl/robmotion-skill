@@ -1,4 +1,7 @@
 # REF: instagram.com/p/Dfe8B5Hs3G6 (@kyreblx, "In This Town Every Clock Skips One Minute...", 2026-11-09)
+**Owner override:** timing and camera measurements below are historical reference analysis, not production rules. Follow
+`VIDEO_QA_GATES.md` for every future episode's sentence-bound shot timing, camera moves, framing and still approval.
+
 Studied 2026-11-14 in the signed-in browser pane: 132.3 s, 1080x1920; colour sampled every 0.5 s (263 samples, in-page canvas); pictures: 133 stills at 1 per second via in-page contact sheets, 24 stills at 0.1 s steps, 8 full-res stills. No frames saved or copied; numbers only. We recreate the STYLE with original assets.
 Legend: [seen] = observed/measured in the reel; [inferred] = my reading of how it was made.
 

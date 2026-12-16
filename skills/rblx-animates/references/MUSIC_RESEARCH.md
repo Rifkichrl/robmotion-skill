@@ -4,6 +4,9 @@ Date: 2026-11-14. Research + measurement only (no renders, no ElevenLabs credits
 Confidence tags: **[measured]** = run here with ffmpeg/earshot; **[sourced]** = web source below; **[unverified]** = genre
 convention / my judgement, not confirmed by a source or a listen. I cannot hear audio: every "clear/dull" claim is a number.
 
+**Historical research only:** older bed/duck measurements below are superseded by `VIDEO_QA_GATES.md` for all future
+episodes. Use its VO, speech-music and sentence-gap LUFS targets; do not treat research levels as production defaults.
+
 ## 1. What the genre does (short version)
 
 - Web search did not surface any write-up of the exact tracks used by craftee_films or the "In this world / In this town"

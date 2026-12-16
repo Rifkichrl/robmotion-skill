@@ -4,6 +4,10 @@ EP2 "The Poor Boy Who Bought the School" is the quality bar the channel owner se
 this"); EP3 "I Told ONE Secret. By Lunch, Everyone Knew." was made with the same line plus a parallel agent team.
 Everything that produced them lives in the kit (`~/RobloxStories`), not in one episode folder.
 
+**Owner override (2026-12-16):** before starting any episode, follow `VIDEO_QA_GATES.md`. The final render step below is
+blocked until the owner approves the passing contact sheet with one still for every shot and the measured pre-final audio
+report. Follow the documented max-two-fix-round limit; do not treat low-res motion sheets or the look-dev strip as substitutes.
+
 ## Kit pieces
 | piece | what |
 |---|---|
@@ -45,12 +49,12 @@ Everything that produced them lives in the kit (`~/RobloxStories`), not in one e
 | 2. Music question | person | 1 min |
 | 3. Voice + timing (tts -> words -> post); voice gate | Claude + ElevenLabs | 10 min, ~1,800 characters |
 | 4. SFX + bed + mix (sfx_jobs -> sfxgen, bed, mix_cfg -> mix, qa_audio) | Claude | 10-20 min |
-| 5. shots.py with the CLEAN_ANIMATION grammar | Claude (or a team, TEAM_AGENTS.md) | 60-90 min |
-| 6. ep_lo pass, fix every QA flag, look at 2 fps sheets | Blender + Claude | 15 min render + fixes |
-| 7. Look-dev strip (6 full-quality stills); look gate | Blender | 3 min |
-| 8. `ep_final.sh <slug> 32` | Blender | ~1.4 min per second of video (100 s = ~2 h 10 min on an M-series Mac mini) |
-| 9. `ep_finish.sh <ep dir>` (test the overlay first) | computer | 90 s |
-| 10. 1 fps contact sheet of the final; deliver `out/final.mp4` | Claude | 5 min |
+| 5. `SHOT_LIST.md` + shots.py with the owner shot grammar | Claude (or a team, TEAM_AGENTS.md) | 60-90 min |
+| 6. ep_lo pass + one still per shot; fix failures, inspect labelled contact sheet | Blender + Claude | 15 min + fixes |
+| 7. Measure pre-final VO/music stems; send report and contact sheet; wait for explicit approval | Claude + owner | review gate |
+| 8. Look-dev strip (6 full-quality stills); look gate | Blender | 3 min |
+| 9. After approval only: `ep_final.sh <slug> 32` | Blender | ~1.4 min per second of video (100 s = ~2 h 10 min on an M-series Mac mini) |
+| 10. `ep_finish.sh <ep dir>`; measure encoded audio and inspect final sheet | computer + Claude | 90 s + 5 min |
 About 5 h wall time, of which about 2.5 h is unattended rendering. The person posts after their own yes.
 
 ## Rules (full list in CLEAN_ANIMATION.md)

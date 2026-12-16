@@ -10,6 +10,12 @@ recipes, lighting + grade, captions, sound and music, all built and rendered loc
 One video = one folder `videos/<slug>/`. The original v1 skill is backed up at
 `~/RobloxStories/_backups/roblox-story-kit-v1-original/`. What changed and why: `docs/REFERENCES.md`, `CHANGELOG.md`.
 
+**Owner override (2026-12-16):** read `docs/VIDEO_QA_GATES.md` before planning shots or mixing audio on every episode.
+It overrides conflicting timing, camera, framing, background, character-count, music-level, preview and render defaults in
+this file and other kit docs. Create `videos/<slug>/SHOT_LIST.md`; render and inspect a labelled still from every shot;
+measure and report the pre-final VO/music levels. These are blocking gates: do not render the final until the contact sheet
+and audio report pass and the owner explicitly approves them. Autopilot and older workflow notes do not waive this gate.
+
 ## 0. Find the workspace (every time)
 
 The kit's code lives next to this file; videos are made in a separate **workspace** (default `~/RobloxStories`).
@@ -55,13 +61,16 @@ transition/audio/caption rules, blender lock, preview-and-LOOK loop, failure-cla
   Worked example: `templates/EP2_poor_boy_school_shots.py`.
 - Run order: `tools/ep_audio/` (EP=<dir>: tts, words, post, sfxgen, mix) -> `Blender ... -P tools/ep_lo.py -- <slug> all` (fix all QA flags,
   look at sheets) -> look-dev strip -> `tools/ep_final.sh <slug> 32` (detached on the Mac) -> `tools/ep_finish.sh <ep dir>` -> final sheet.
+- The final-render command is blocked until the owner approves a passing every-shot contact sheet and measured pre-final
+  audio report (`docs/VIDEO_QA_GATES.md`); a look-dev approval or automated QA pass is not a substitute.
 - ETA = `tools/ep_eta.py <ep dir>`: about 1.4 min of render per second of video. Never estimate from shot count.
 
 ## Clean animation v3.9 (2026-11-15) - READ docs/CLEAN_ANIMATION.md BEFORE WRITING ANY SHOT
 Learned from the user's frame QA of EP2 and craftee_films reels studied frame by frame. Summary:
 - **Design the beat as a cut sequence of simple shots** (craftee method): establishing wide, single MCU reactions facing the
-  lens, OTS/dirty singles, prop inserts (ECU, shallow DOF), aftermath instead of complex physics. One idea per shot,
-  1-2.5 s each. Never stage a multi-character physical action (slap, bump, poke) in one wide.
+  lens, OTS/dirty singles, prop inserts, aftermath instead of complex physics. One complete sentence per 1.2-3.5 s shot,
+  hard cut at the sentence boundary (overrides the legacy 1-2.5 s timing). Never crowd multiple active characters into a
+  shot; use shot/reverse-shot for dialogue.
 - **Contact**: feet on the ground; seated = `mo.sit(seat_h=1.5)` on a real chair, desk top 2.6-2.9, hands on the keyboard via
   `mo.reach` + `mo.contact(wobble)`; props gripped and aimed (`aim_prop`/`attach`), never through a body; falling objects use
   `drop()` (gravity 32, tumble, land flat, bounce, slide).
@@ -93,9 +102,13 @@ read their bands from it. Evidence tags: **[M]** measured on reference videos, *
 | Music | `assets/music/inthisworld_bed.wav` at **1.0x** (user rule) [track BPM/licence U] | drone / music box / sub booms, near-silence before scares [I] | pizzicato/ukulele/chiptune 100-125 BPM, stops dead on the punchline [I] | piano + strings 60-80 BPM [I] | phonk/hybrid 130-160 BPM [I] |
 | Delivered pace | **255-290 wpm** [M refs 262-293] | 255-290 [M] | 255-290 [M] | 245-290 [I] | 260-295 [I] |
 | Spoken SFX | quiet, clipped, on cuts ("click.") >= 0.6/10 s | QUIET only ("creak...") [refs used 0; user wants some] | SHOUTED running gag ~1/10 s, triplet at the peak [M] | few, soft | shouted impact words |
-| Mix | bed 6-8 LU under voice, duck 3-5 dB [M research]; voice-clarity = option | bed 8-10 LU, duck 4-6 | bed ~8 LU, duck 3 | bed 8-10, duck 2-3 | bed ~6, duck 5-6 |
+| Mix | owner gate | owner gate | owner gate | owner gate | owner gate |
 | SFX density | medium: whoosh on cuts, 1 hit per reveal | low, loud hits | high | low | high |
 | Faces | worried, worried_dart, pop_shock, sad_tear, smug_up, blank, content | + terror, scream | content, smug_up, grin, blank | sad_tear, content, relief | pop_shock, furious, determined |
+
+**Owner audio override:** the format-specific Mix row above is historical and is superseded for every format by
+`docs/VIDEO_QA_GATES.md`: VO -14 LUFS integrated / < -1 dBTP; speech music -32 to -36 LUFS and 18-22 dB below VO; gap
+music <= -24 LUFS.
 
 Rules for EVERY format (sources: `docs/research/NARRATION_HYPE.md`, `MUSIC_RESEARCH.md`, `REF_IG_Dfe8B5Hs3G6.md`,
 `REF_IG_Dfs43n3oWqx.md`, `GEMINI_AUDIO_NOTES.md`):
@@ -108,15 +121,16 @@ Rules for EVERY format (sources: `docs/research/NARRATION_HYPE.md`, `MUSIC_RESEA
   speed 1.15, no tags, plain punctuation, paragraph takes; post = gap cap 0.30 s, atempo to 257 wpm, gentle 1.5:1 comp, loudnorm -14,
   no presence boost (`docs/VOICE_SPEC.md` INTOWN recipe). Calm deadpan storyteller, NO hype: the hook/spark/CTA/'!' bullets above
   do NOT apply to this format (`tools/intown_lint.py`). `hype_v3` (Alex v3, per-beat tags) stays selectable for other formats.
-- **Cutting**: ~30 cuts/min, average shot ~2 s [M both IG refs]; holds 4-6 s only on dread beats.
+- **Cutting**: one complete sentence per 1.2-3.5 s shot, with a hard cut at the sentence boundary; a new location opens
+  with a 1.5-2.5 s wide establishing shot. These owner limits supersede older cuts/min and average-shot targets.
 - **Captions**: 1-3 words, white heavy ALL CAPS, y 0.65, ONE key word #FFD21E (threat #E0141E); spoken-SFX words get their own pop.
 - **Grade**: neutral, never blue: no `cine_*` preset as the master look (EP1 B-R +35, S 0.60). `grade_check` all PASS before delivery.
 - **Hands**: any "keeps sleeve down / tugs / holds X" beat = fingertips ON the object at the START frame, gap < 0.05 studs
   (`town.CUFF_TOL`, `town.hand_on_prop`, `town.insert_sleeve_pull`). Or don't mention the hand.
 - **Faces** (UNRENDERED): hard decal swaps on beats, `ch.ladder()` on surprises (6-8 f/step), `ch.dart()` in fear holds, blinks every
   2.5-4 s, `sad_tear` 1.5-2 s on a push-in; NEVER lip-sync the narrator-POV character during VO (`docs/ACTING.md` v3.7).
-- **Mix**: `mix.py/finish.py --voice-clarity` (mix D: voice HPF 80 + 3 kHz +2.5 dB, bed bass shelf -6 dB, bed ~6.6 dB under,
-  3.7 dB duck) is an OPTION, **not the default**, until the user approves the A/B (`A_base_m` vs `D_fix_m`). Master -14 LUFS, TP <= -1.5.
+- **Mix**: EQ/voice-clarity options may be used for tonal correction, but may not override the owner loudness targets. Measure
+  the aligned stems during speech and gaps; report the levels and true peak before asking for final-render approval.
 - **Status (be honest in reports)**: measured = ref pace/cut rate/grade stats, EP1 band loudness; inferred = per-genre BPM, beds,
   energy curve, spark density; UNVERIFIED = every music track/BPM/licence of the refs, Gemini's audio numbers (low confidence,
   templated), the ref_* look presets and the new face cells (nothing rendered), mix D by ear.
@@ -193,46 +207,59 @@ Gates cost the user a minute and save credits and an hour of render. Do not skip
    from rbx import story
    from rbx.story import *
    V = Video(__file__); story.bind(V); V.look = "ref_matte"  # format look (FORMATS.json); never a cine_* master
-   @S(1, 0, 8, "HOOK: ...")                                # shot = script word indices 0..8; last shot uses None
+   @S(1, 0, 8, "HOOK: ...")                                # use the complete sentence's word range; last shot uses None
    def s01(t0, t1):
        P.ai_city(); look.rig("neon", focus=(0, -28, 4))
        h = P.survivor(t0, t1); h.pose(t0, loc=(0, -28, 0))
-       cams.hero_low(t0, t1, (0, -28, 4.2))                # one recipe per shot, never the same twice in a row
+       # Eye-level camera: static by default; only the approved, motivated <=10% push or walk-follow pan is allowed.
    ```
-   Timing is by script word index, so regenerating the voice never breaks the edit. Rules: average shot 1.4-2.2 s (hold
-   key beats 2.5-3.5 s); every noun on screen; reaction close-up after every surprise; alternate wide/medium/close/insert
-   (`cams.pick(prev, beat)`); SFX on every hit/whoosh/poof/reveal; camera moves small and eased (see `docs/CAMERA.md`);
-   props obey the scale policy (`docs/PROPS_AND_SCALE.md`); each location gets its own set and 6-10 props; lighting via
-   `look.rig` in every shot; captions zone (bottom 20%) kept clear.
+   Timing is by script word index, but each range must cover exactly one complete sentence: 1.2-3.5 s, hard cut at the
+   sentence boundary. Start every new location with a 1.5-2.5 s wide establishing shot. Before coding, write the
+   per-shot `videos/<slug>/SHOT_LIST.md` required by `docs/VIDEO_QA_GATES.md`. One primary character per shot; dialogue
+   uses shot/reverse-shot with A on the left, B on the right, and no 180-degree-axis crossing. Dialogue scale is 50-70%
+   of frame height; whole face, 8-12% headroom; captions stay in the lower third. Give every location a readable,
+   story-matched three-layer set. Camera is eye-level and static by default; only a motivated <=10% push-in or a
+   walk-follow pan is allowed, at most one move per shot. Other camera recipes may be used only for framing if they do not
+   add an unapproved move. SFX may not mask important words; props obey `docs/PROPS_AND_SCALE.md`; light via `look.rig`.
 9. **Preview + fix**: `$PY tools/pacing.py <slug>` then
    ```
    $PY tools/blend.py <slug> preview all
    $PY tools/contact.py <slug> all 12 full        # -> videos/<slug>/full.jpg, LOOK at every tile
    $PY tools/blend.py <slug> still:12.3 14        # one frame of shot 14 at t=12.3 s (half res)
    ```
-   Fix until every frame passes the checklists in `docs/LOOK.md` (faces visible, not black, no green skin, nothing inside
-   the lens) and `docs/CAMERA.md`. Re-preview only changed shots (`preview 3,7,12`).
-10. **Render**: `$PY tools/blend.py <slug> cues`, then `final` in the background (~0.5 frame/s on an Apple-silicon Mac;
+   Render one representative still from every shot and inspect the labelled contact sheet; `contact.py` must include all
+   shot IDs, not a sample. Record each still's place/set readability, near-black pixel share (max RGB <18: <=40%, except
+   explicit readable night), primary-character count, character scale, face/headroom/occlusion, caption overlap and
+   lighting consistency in `videos/<slug>/out/preflight_report.md`. Fix failures and repeat at most twice; after that,
+   report remaining failures and stop.
+10. **Mix + pre-final audio report**: first build the audio mix with `$PY tools/finish.py <slug> --audio-only`, then run
+    `$PY tools/audio_qa.py <slug>` and inspect the aligned VO/music stems. Record VO integrated LUFS and true peak; music
+    LUFS during speech; voice/music difference; music LUFS during sentence gaps; and the measured windows/tool output in
+    `videos/<slug>/out/preflight_report.md`. Correct any failure and remeasure before requesting approval.
+    In this world/town = the AI-world bed at 1.0x (format rule above), no generated score. Other formats: mark beats + holds +
+    locations in `audio/cues.json` and set `"mood"` in story.json; `finish.py` creates the score/ambience and ducks it under VO.
+    The owner's mix limits override every format default: VO -14 LUFS integrated, < -1 dBTP; speech music -32 to -36 LUFS
+    and 18-22 dB below VO; sentence-gap music <= -24 LUFS. Do not rely only on the combined master to measure stems.
+11. **Approval gate before final:** send the passing all-shot contact sheet and `out/preflight_report.md` to the owner and
+    wait for explicit approval. A look-dev approval, clean automated flags or an autopilot request does not waive this gate.
+12. **Render**: only after approval, run `$PY tools/blend.py <slug> cues`, then `final` in the background (~0.5 frame/s on an Apple-silicon Mac;
     ~1 h for 70 s). Never two finals at once. Disk: ~5 GB of frames.
-10b. **Sound design (docs/AUDIO.md recipe, mandatory)**: In this world/town = the AI-world bed at 1.0x (format rule above), no
-    generated score. Other formats: NO house/viral track; Mark beats + holds + locations in
-    `audio/cues.json` (`{"t":18.2,"beat":"dread"}`, `{"t":41.0,"beat":"hold","dur":0.6}`, `{"t":0,"amb":"room"}`), set
-    `"mood"` in story.json (horror mystery comedy emotional adventure). finish.py then writes a NEW original score
-    (`tools/score.py`, new key/motif per run) + a CC0 room-tone bed (`tools/ambience.py`), ducks the score under the voice.
-11. **Finish**: `$PY tools/finish.py <slug> [--mood horror]` mixes voice + room tone + SFX + original score and burns captions v2 (grouped words, key word coloured,
-    Pillow overlay: works without libass). `--audio-only` stops after the mastered mix (no frames needed). `--captions ass` = old one-word style (needs libass). Outputs `out/final.mp4`,
+13. **Finish**: `$PY tools/finish.py <slug> [--mood horror]` muxes voice + room tone + SFX + the approved mix and burns captions v2 (grouped words, key word coloured,
+    Pillow overlay: works without libass). `--captions ass` = old one-word style (needs libass). Outputs `out/final.mp4`,
     `final_nocaptions.mp4`, `final_phone.mp4` (720p ~25 MB).
-11b. **Audio QA with earshot (mandatory, `docs/AUDIO.md`)**: `$PY tools/audio_qa.py <slug>` (loudness, true peak, sync of SFX to cues/cuts,
-    scorecard). Fix level/sync problems before reporting. If a real SFX library is configured for `real-sfx`, let it place real recorded
+13b. **Audio QA with earshot (mandatory, `docs/AUDIO.md`)**: `$PY tools/audio_qa.py <slug>` (loudness, true peak, sync of SFX to cues/cuts,
+    scorecard). Repeat the loudness measurements on the encoded final and report final integrated LUFS/TP, VO/music LUFS
+    during speech, their difference, and music LUFS in gaps. Fix any issue before reporting. If a real SFX library is configured for `real-sfx`, let it place real recorded
     sounds instead of the synthesized pack (see docs/AUDIO.md). Skills installed: `earshot`, `real-sfx` in ~/.claude/skills.
-11c. **QA GATE (mandatory, blocks delivery)**: `$PY tools/qa_gate.py <slug>` runs pacing, audio_qa --quick (LUFS/peak/
+13c. **QA GATE (mandatory, blocks delivery)**: `$PY tools/qa_gate.py <slug>` runs pacing, audio_qa --quick (LUFS/peak/
     silence), transition SFX peaks (>= +10 dB on each cut), flash/whip/push frame lengths measured from the frames, caption
     timing + caption-vs-insert doubles, frame count vs audio length; add `--stress` after any rig/pose/cast/world/lighting
     change (fails on missing stress cells). Exit 0 = PASS. Fix every FAIL (see `docs/AGENT_PLAYBOOK.md` sec. 10) and re-run;
     never deliver on FAIL. Writes `out/qa_gate.json`. It does not judge acting/finish: LOOK at the contact sheet too.
-12. **QA the real encode**: `ffmpeg -i videos/<slug>/out/final.mp4 -vf "fps=1/1.8,scale=216:384,tile=10x4" -frames:v 1 videos/<slug>/qa.jpg`,
-    fix bad shots (`final <ids>`, re-run finish).
-13. **Report**: file locations, credits spent, what was not checked. You cannot hear the mix: say so, ask the user to listen.
+14. **QA the real encode**: `ffmpeg -i videos/<slug>/out/final.mp4 -vf "fps=1/1.8,scale=216:384,tile=10x4" -frames:v 1 videos/<slug>/qa.jpg`,
+    inspect every tile for final encode issues, and report final audio values. The final timeline sheet supplements, but
+    does not replace, the pre-final every-shot approval contact sheet.
+15. **Report**: file locations, credits spent, measured audio values, contact-sheet approval and what was not checked. You cannot hear the mix: say so, ask the user to listen.
     Offer `$PY tools/clean.py <slug>` to free the frames.
 
 ## Toolkit map
@@ -288,8 +315,8 @@ Gates cost the user a minute and save credits and an hour of render. Do not skip
   `videos/test_seq` (placeholder voice, no ElevenLabs credits), LOOK at every render.
 - MUSIC for the "In this world / In this town" format (user rule 2026-11-14): the bed is `assets/music/inthisworld_bed.wav`
   (the approved AI-world track) at 1.0x speed, never finish.py --music (1.5x) and no generated score unless the user asks.
-  Episode audio scripts take `--bed FILE` (default = that file). EP1 sat the bed ~3.4 LU under the voice and the user heard the
-  voice as dulled; research target is 6-8 LU (mix D, `--voice-clarity`, pending the user's A/B verdict). See docs/AUDIO.md.
+  Episode audio scripts take `--bed FILE` (default = that file). EP1's ~3.4 LU-under-voice bed and the old 6-8 LU
+  research target are historical only; remix and measure against `docs/VIDEO_QA_GATES.md`. See docs/AUDIO.md.
 - Sync after editing the master: `python3.13 -I setup.py ~/RobloxStories --update --no-pip --no-music --no-test`
   (pass the workspace path explicitly; `.` run from the kit folder turns the kit folder into the workspace and rewrites the pointer).
 

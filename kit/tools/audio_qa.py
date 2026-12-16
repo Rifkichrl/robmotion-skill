@@ -2,7 +2,8 @@
     python tools/audio_qa.py <slug> [--quick] [--film=out/other.mp4]  -> videos/<slug>/out/audio_report.md (+ .json)
 Runs on out/final.mp4 (falls back to final_nocaptions.mp4): loudness/true peak (measure), the listening transcript with
 sync of sound to picture cuts and the SFX cue frames (timeline), and the launch-video scorecard (critique, heavy models).
-Targets: integrated loudness about -14 LUFS, true peak <= -1 dBTP, no sound landing > 40 ms off its cue, voice clearly on top.
+Targets: VO -14 LUFS integrated and true peak < -1 dBTP; final mix about -14 LUFS with true peak < -1 dBTP. Also check
+that no sound lands > 40 ms off its cue and the voice remains clearly on top.
 earshot lives in ~/earshot (its own Python 3.11 venv); override with env EARSHOT=/path/to/earshot.
 First call downloads ~1.1 GB of models (done once by `earshot doctor --fetch`). Use --quick to run only `measure` (no models).
 Always (no models, ffmpeg only): music share (from audio/score.json or music.wav), escalation slope of the short-term loudness
@@ -98,7 +99,7 @@ def _decode(path, sr=48000):
 
 def mix_checks(film, vdir, fps=30):
     """R2 targets (ffmpeg + numpy, no models): stereo width (side under mid, REF1 -14.5..-5, target -14..-8), loudness
-    range (REF1 median 5.5 LU, target >= 4), the duck under the voice (3-6 dB, from audio/mix_report.json), music dips
+    range (REF1 median 5.5 LU, target >= 4), the duck under the voice (8-12 dB, from audio/mix_report.json), music dips
     before cuts, and every transition cut's accent: the strongest onset within +-150 ms must sit within 1 frame."""
     out = ["## Mix checks (stereo, dynamics, ducking, transition accents)"]
     x = _decode(film); sr = 48000
@@ -115,8 +116,8 @@ def mix_checks(film, vdir, fps=30):
     rep = json.load(open(rp)) if os.path.exists(rp) else {}
     if rep:
         du = rep.get("duck_db_applied")
-        out.append(f"- duck under the voice: applied {du} dB (target -3..-6), music level talk vs gaps {rep.get('duck_db_measured')} dB, "
-                   f"phrase gaps {rep.get('gap_pct')} % -> {'ok' if du is not None and -6.5 <= du <= -2.5 else 'CHECK'}")
+        out.append(f"- duck under the voice: applied {du} dB (target -8..-12), music level talk vs gaps {rep.get('duck_db_measured')} dB, "
+                   f"phrase gaps {rep.get('gap_pct')} % -> {'ok' if du is not None and -12.5 <= du <= -7.5 else 'CHECK'}")
         out.append(f"- music dips before cuts/reveals: {len(rep.get('dips', []))} at {rep.get('dips')}")
     trans = rep.get("transitions", [])
     if trans:

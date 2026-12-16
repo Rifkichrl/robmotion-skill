@@ -1,5 +1,11 @@
 # Audio v3: original story sound (2026-11-14). READ THIS BEFORE FINISHING ANY VIDEO
 
+**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` overrides all older bed-level and ducking targets below. For every
+episode, VO target is -14 LUFS integrated / < -1 dBTP; music during speech is -32 to -36 LUFS and 18-22 dB below
+VO; music during sentence gaps is no louder than -24 LUFS. Measure aligned VO/music stems before final approval and after
+the final encode, and report the values and tested time windows. Use the -14 LUFS VO reference when reporting the delta.
+Do not rely only on the combined master or an RMS estimate.
+
 The user does NOT want the repetitive house/viral track. Every video gets its OWN score, written from its beats, over a real
 room tone, with SFX that are placed, not sprayed. Target feel: REF4 (https://www.youtube.com/shorts/zzu-VJTRlM8, see
 `REF4_HORROR_STORY_AUDIO.md`) over the REF1 cinematic picture; master -14 LUFS / -1.5 dBTP.
@@ -7,19 +13,20 @@ room tone, with SFX that are placed, not sprayed. Target feel: REF4 (https://www
 ## FORMAT RULE: In this world / In this town = the AI-world bed (user, 2026-11-14)
 - Bed = `assets/music/inthisworld_bed.wav` (copy of videos/ai_world/audio/music.wav, 184.5 s) at **1.0x** (Option_B pace; the
   1.5x house speed of finish.py --music is wrong for this format). Start at 0 (shift the offset only if a loud hit of the track
-  clashes with a cut), 0.3 s fade-in, ~2 s fade-out ending on the final flash, music stem ~-15 LUFS -> bed ~-19 LUFS in the
-  -14 master, ~3.4 LU under the voice. Keep room tone + SFX + transition hits; NO generated score/beat/drone unless asked.
+  clashes with a cut), 0.3 s fade-in, ~2 s fade-out ending on the final flash. Source-track levels are not output targets;
+  remix to the owner gate above. Historical EP1 level was ~3.4 LU under the voice and is not valid now.
+  Keep room tone + SFX + transition hits; NO generated score/beat/drone unless asked.
 - number_lies/make_audio_preview.py `--bed FILE` (default this file, `--bed generated` = old score path, `--bed-offset S`).
 
-## v3.7 VOICE-CLARITY option (mix D) - NOT the default yet (2026-11-14)
+## v3.7 VOICE-CLARITY EQ (mix D; legacy level targets superseded)
 EP1's narrator sounded "dulled": the AI-world bed sat only 3.4 LU under the voice with no duck, and its 40-150 Hz band was 6.7 LU
 LOUDER than the voice (bass-heavy bed, nearly empty above 500 Hz). Tested fix = docs/research/MUSIC_RESEARCH.md sec. 5 "mix D":
 voice `highpass=f=80,equalizer=f=3000:t=o:w=1:g=2.5`; bed `highpass=f=35,lowshelf=f=120:g=-6` (+ `equalizer=f=2500:t=o:w=1.5:g=-4`
-only for beds WITH mids, `--clarity-scoop`); bed static ~6.6 dB under the speech level; duck ~3.7 dB (keep 3-5).
-Measured on EP1 stems (not by ear): bed -22.6 LUFS static / -26.3 under speech, bed lows ~= voice lows, +2.8 dB presence.
+only for beds WITH mids, `--clarity-scoop`); its old bed/duck levels are superseded by `VIDEO_QA_GATES.md`.
+Any selected EQ recipe still must pass the absolute speech/gap loudness gates.
 Use: `tools/mix.py --video <slug> --voice-clarity` or `tools/finish.py <slug> --voice-clarity` or config.json `"voice_clarity": true`.
-STATUS: OPTION ONLY. The user was sent A/B clips `A_base_m` (EP1 style) vs `D_fix_m`; make it the default only after the user
-says D sounds better. mix_report.json logs `voice_clarity` and `bed_under_voice_db_rms` (RMS approximation: confirm LUFS with
+The old A/B decision note is historical; `config.json` currently enables this EQ path by default unless disabled. This tonal
+option does not relax the loudness gate. mix_report.json logs `voice_clarity` and `bed_under_voice_db_rms` (RMS approximation: confirm LUFS with
 `tools/audio_qa.py`). Episode scripts that build their own bed (videos/number_lies/make_audio_preview.py) do NOT apply it yet.
 
 ## The recipe (follow in order)
@@ -37,10 +44,13 @@ says D sounds better. mix_report.json logs `voice_clarity` and `bed_under_voice_
    `"through": true` keeps playing inside a hold (the single important sound: the tapping).
 6. **Finish**: `$PY tools/finish.py <slug>` (or `--audio-only` before frames exist). It runs
    `score.py` -> audio/score.wav + score.json + score_stems/ (copied to music.wav), `ambience.py render` -> ambience.wav,
-   `mix.py` (voice peak -1.5 dBFS, score as is at -24 LUFS, side-chain duck `--duck-db -5`, room tone ducked 2 dB, holds cut
+   `mix.py` (voice peak -1.5 dBFS, score as is at -24 LUFS for gaps, start with `--duck-db -10` and tune to the measured
+   speech/gap targets, room tone ducked 2 dB, holds cut
    music + sfx with a 30 ms out / 250 ms in), then a two-pass linear loudnorm to -14 LUFS.
    Same take again: `--score-seed <seed from score.json>`. Different take: just re-run (new key/motif/tempo).
-7. **QA (mandatory)**: `$PY tools/audio_qa.py <slug>` -> out/audio_report.md. Pass = -14 +-1 LUFS, TP <= -1 dBTP, horror
+7. **QA (mandatory)**: `$PY tools/audio_qa.py <slug>` -> out/audio_report.md. Legacy checker thresholds do not replace the
+   owner gate: VO -14 LUFS integrated / TP < -1 dBTP; speech music -32 to -36 LUFS and 18-22 dB below VO; gap music <= -24 LUFS.
+   Record aligned-stem values and windows in `preflight_report.md`; horror
    melodic music <= 45 % of runtime (REF4 says ~35 %: the bed/drone does not count), score escalation +3..+9 LU (first 18 %
    vs 70-88 %; REF4 4-6), no digital silence, holds at voice + room tone level, earshot critique without critical rows.
    The critique profile is LAUNCH films: "sparse onsets" and "music presence < 62 %" are expected for horror; say so.
@@ -79,9 +89,9 @@ Never say how audio sounds without a reading behind it. After `finish.py`:
 $PY tools/audio_qa.py <slug>            # loudness, true peak, listening transcript, sync to picture/cues, scorecard
 $PY tools/audio_qa.py <slug> --quick    # loudness only, no models (seconds)
 ```
-Read `videos/<slug>/out/audio_report.md`. Targets: about -14 LUFS integrated, true peak <= -1 dBTP, no SFX more than 40 ms
-off its cue frame, the voice clearly above the music, no dead silence between sentences. Fix with `finish.py --music-db/--sfx-db`,
-`sfx/pack.json` (`lead`/`gain`), or by moving cues, then re-run.
+Read `videos/<slug>/out/audio_report.md`. Targets: VO -14 LUFS integrated / true peak < -1 dBTP; speech-window music -32 to
+-36 LUFS (18-22 dB below VO); gap-window music <= -24 LUFS; no SFX more than 40 ms off its cue frame. Report aligned stem
+measurements and tested windows, not just the combined master. Fix the mix, then re-measure before seeking final-render approval.
 Also useful while building: `earshot rank "<description>" folder/ --top 5` (pick the best candidate sound),
 `earshot find FILE "<description>"` (best trim of a long recording), `earshot realness FILE` (recorded vs synthesized),
 `earshot ab A B` (compare two mixes). Prefer one Python script / MCP over many CLI calls (each CLI call reloads models, 20-40 s).
@@ -150,7 +160,8 @@ please listen with sound on, especially the voice level against the music and th
   the cut (plain music files also before reveal/climax; the generated score rests there by itself).
 - **Ducking**: `speaking()` gates 25 dB under the voice's p90 level, bridges < 120 ms gaps, 40 ms look-ahead, ~60 ms
   release: the bed now opens in the 150-300 ms phrase gaps (old gate never re-opened: voice "active" 100 %).
-  `audio/mix_report.json` logs the applied duck (`duck_db_applied`, target -3..-6) and the measured music level.
+  `audio/mix_report.json` logs an internal duck estimate. Its historical -3..-6 dB target is not the owner gate; verify the
+  speech/gap LUFS and 18-22 dB VO/music difference from aligned stems.
 - **Stereo**: SFX bus is stereo (cue `"pan"` -1..1 for point sounds); beds are widened (`BED_SIDE_DB`, decorrelated
   high-passed Haas side when a source is near mono, mono-compatible), plus a -15 dB decorrelated early-reflection side
   on the voice. test_seq: side -21.8 -> -10.9 dB under mid (target -14..-8, REF1 -14.5..-5).

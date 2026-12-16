@@ -24,7 +24,7 @@ PRE_MAX = 0.17         # a peak-aligned sound may start at most this long before
 PRE_ATTACK = 0.004     # ...and starts with this hard 4 ms attack: an audible ONSET where the motion starts (earshot D7)
 PEAK_ALIGN = ('whoosh', 'swish', 'whip', 'rise', 'riser', 'flash', 'boom', 'thud')  # cue t = the sound's PEAK, not its start
 MUSIC_DB = -13.0       # music peak in the gaps (~14 dB under the voice while talking, audible on phones)...
-DUCK_DB = -5.0         # ...and this much lower while the voice is speaking
+DUCK_DB = -10.0        # ...and this much lower while the voice is speaking
 CEILING = 10 ** (-1.0 / 20)
 REPEAT_WIN, REPEAT_STEP, REPEAT_FLOOR = 0.35, 0.8, 0.5  # the same sound again within 350ms gets quieter each time
 
@@ -53,15 +53,13 @@ SUCK_S, SUCK_DB = 0.05, -14.0      # the swell dips this much over the last 50 m
 DIP_DB, DIP_PRE, DIP_FALL = -12.0, 0.45, 0.15   # music: down DIP_DB from cut-DIP_PRE (fall DIP_FALL s), back ON the cut
 DIP_BEATS = ('reveal', 'climax')                # ...and before these beats (beats.json / beat cues)
 BED_SIDE_DB = dict(music=-1.5, amb=-1.0)        # bed width targets (side under mid)
-# ---- v3.7 VOICE CLARITY option (docs/research/MUSIC_RESEARCH.md sec. 5, "mix D"). OFF by default: the user was sent the
-# A/B clips A_base_m (EP1 style) vs D_fix_m and has NOT approved D yet. Turn on per run with --voice-clarity or
-# config.json "voice_clarity": true only after that approval. Measured on EP1 stems (D): bed 6.6 LU under the voice static,
-# ~10 LU under during speech, bed 40-150 Hz ~= voice, +2.8 dB presence, +400 Hz brightness vs A. NOT verified by ear.
+# ---- Optional voice-clarity EQ (docs/research/MUSIC_RESEARCH.md sec. 5). Regardless of EQ, set the bed to the owner
+# gap target before speech ducking and measure the resulting speech/gap LUFS. The previous 6.6 dB level is superseded.
 CLARITY_VOICE_AF = 'highpass=f=80,equalizer=f=3000:t=o:w=1:g=2.5'          # rumble cut + presence +2.5 dB
 CLARITY_BED_AF = 'highpass=f=35,lowshelf=f=120:g=-6'                       # bass-heavy bed: sub/bass shelf -6 dB
 CLARITY_BED_SCOOP = ',equalizer=f=2500:t=o:w=1.5:g=-4'                     # only for beds WITH mids (--clarity-scoop)
-CLARITY_DUCK_DB = -3.7                                                     # ~3.7 dB duck under speech (keep 3-5 dB)
-CLARITY_BED_UNDER_DB = 6.6                                                 # static bed this far under the speech level (RMS approx.)
+CLARITY_DUCK_DB = -10.0                                                    # target speech/gap separation for the owner audio gate
+CLARITY_BED_UNDER_DB = 10.0                                                # bed starts 10 dB under VO for sentence gaps (RMS approx.)
 VOICE_ROOM_DB = -15.0   # the voice stays centre, plus a decorrelated early-reflection side this far under it (mono-safe)
 
 
@@ -386,8 +384,8 @@ def main():
     ap.add_argument('--music-level', default='peak', choices=['peak', 'asis'])
     ap.add_argument('--no-beat-auto', action='store_true')
     ap.add_argument('--no-ride', action='store_true')   # no beat-level fader ride (BEAT_RIDE_DB)
-    ap.add_argument('--voice-clarity', action='store_true', help='mix D (MUSIC_RESEARCH): voice HPF+presence, bed bass shelf, '
-                    'bed 6.6 dB under speech, 3.7 dB duck. DEFAULT ON since 2026-11-14 (user approved A/B: D clearer); set config.json "voice_clarity": false to disable')
+    ap.add_argument('--voice-clarity', action='store_true', help='optional voice HPF+presence and bed bass shelf; '
+                    'bed starts 10 dB under VO for gaps and is ducked 10 dB during speech; config.json can disable it')
     ap.add_argument('--clarity-scoop', action='store_true', help='with --voice-clarity: also scoop the bed 2.5 kHz -4 dB (beds with mids)')
     explicit_duck = any(a.startswith('--duck-db') for a in sys.argv[1:])
     o = ap.parse_args()
@@ -546,7 +544,7 @@ def main():
     print(f'wrote {out_p}: {n / SR:.2f}s, {len(placed)} cues placed ({", ".join(f"{k} {v}" for k, v in sorted(used.items(), key=lambda kv: -kv[1]))})'
           + (f', music {os.path.basename(music_p)}' if music_p else '') + f', peak {20 * np.log10(np.abs(mix).max() + 1e-9):.1f} dBFS, limiter max dip {20 * np.log10(dip):.1f} dB')
     print(f"  stereo side {report['mix_side_db']} dB under mid (target -14..-8), duck applied {report.get('duck_db_applied')} dB "
-          f"(target -3..-6; music level talk vs gaps {report.get('duck_db_measured')} dB), {len(trans)} transitions, {len(dips)} music dips")
+          f"(target -8..-12; music level talk vs gaps {report.get('duck_db_measured')} dB), {len(trans)} transitions, {len(dips)} music dips")
 
 
 if __name__ == '__main__':

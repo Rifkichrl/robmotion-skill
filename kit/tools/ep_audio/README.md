@@ -19,7 +19,8 @@ Set `EP=<episode dir>` (and `RBX_HOME=~/RobloxStories`, where .env with the Elev
      `afade=t=out:st=0.42:d=0.35` or `volume='if(lt(t,0.40),1,0.5)':eval=frame` (keeps the hit, lowers the tail under speech).
    - `gain`: {LABEL: g} (default 0.8; each sound is peak-normalised to 0.5*g before mixing).
    - `extra`: [[path, word_index or "t:<sec>", gain]] sounds on a word onset (e.g. kids laughing under "Everyone laughed").
-   - `bed`: {"file", "from_word", "to_word", "under_db", "duck_db", "fade_out"}: the music bed (set by bed.py, step 4b).
+   - `bed`: {"file", "from_word", "to_word", "under_db": 10, "duck_db": 10, "fade_out"}: music bed; under_db targets
+     the sentence gaps (about -24 LUFS with -14 LUFS VO), duck_db adds attenuation during speech. Measure actual LUFS.
    Meme hits land at word end + 0.04 s (inside the post.py pause). Ending pops and the follow click are placed from the words
    automatically (last Like / share / follow / Comment + the two option words). The bed dips -8 dB for 1.2 s under each meme hit.
    Writes audio/mix_final.wav (the one mix that goes into out/final.mp4, with the bed) + mix_nomusic.wav (for re-mixing), both -14 LUFS,

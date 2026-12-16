@@ -6,6 +6,11 @@ Tags: **[verified]** = matches the code; **[corrected]** = Gemini was wrong, the
 opinion not yet proven on our channel (test it); **[decision]** = changes a choice the owner made, needs their yes.
 Read this before writing any `shots.py`, `tts_script.txt` or audio config for a new video.
 
+**Owner override (2026-12-16):** for all future episodes, `VIDEO_QA_GATES.md` supersedes this guide wherever they conflict.
+In particular, its sentence-bound shot duration, single-primary-character framing, eye-level camera, three allowed camera
+behaviors, music-under-voice levels, per-shot contact sheet, and approval-before-final requirements are mandatory. The
+legacy recipe quotas, fast word cuts and camera-motion prescriptions below are not defaults anymore.
+
 ---
 
 ## 0. Why our videos looked like slop (root causes, checked against the code)

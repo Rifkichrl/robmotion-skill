@@ -3,6 +3,10 @@
 Written from the 5-round test_seq quality loop (2026-11-14). The target is REFERENCE 1 (`REF1_CINEMATIC.md`). Every rule
 below came from a defect a reviewer actually saw. Do not skip any rule unless the user says "autopilot" for that gate.
 
+**Owner override (2026-12-16):** `VIDEO_QA_GATES.md` takes precedence over conflicting legacy cut timing, two-character
+coverage, framing, camera movement, audio mix and approval advice in this playbook. In particular, autopilot does not waive
+the every-shot contact sheet, measured pre-final audio report, or explicit owner approval before final rendering.
+
 ## 0. Pick the FORMAT first (v3.7)
 `python tools/format_preset.py <format>` (in_this_world / in_this_town, horror, comedy, emotional_twist, chase_action) prints
 the look, bed, wpm band, duck, SFX density, captions and expression set from `docs/FORMATS.json`. Put `"format": "<name>"` in
@@ -58,7 +62,8 @@ narrator lip-sync [ ] sleeve/hand contact < 0.05 at the START frame [ ] mix: voi
 - Push-through / wipe: the occluder is a readable object (locker edge with vents/handle), 3-6 frames, not a colour smear.
 
 ## 6. Audio (`AUDIO.md`)
-- Master -14 LUFS (-15..-13), true peak <= -1 dBTP, digital silence <= 2 %, voice clearly on top.
+- Final master target around -14 LUFS, true peak below -1 dBTP; VO -14 LUFS integrated, speech music -32 to -36 LUFS
+  (18-22 dB below VO), and sentence-gap music <= -24 LUFS. Measure/report aligned stems; see `VIDEO_QA_GATES.md`.
 - Every transition cut has its own SFX peak within 2 frames of the cut and >= +10 dB over the bed (not the voice onset).
 - Mood timbres: mystery/horror = pads, drones, low strings; no lo-fi beat, chat pops or celesta. Escalation +3..+9 LU.
 - Run `tools/audio_qa.py <slug>` (full, with earshot) once per delivery; say you cannot hear the mix.

@@ -1,7 +1,7 @@
 # kit v4.2: per-episode mix. Config: $EP/audio/mix_cfg.json
 #  files: {LABEL: [[path, ffmpeg_filter, offset_s], ...]}  tokens: {K}=kit sfx dir, {S}=$EP/sfx/, {A}=$EP/audio/, {RB}=kit root
 #  gain: {LABEL: g}   extra: [[path, word_index or "t:<sec>", gain]]
-#  bed: {"file":..., "from_word":0, "to_word":-1, "under_db":7, "duck_db":3.5, "fade_out":2.0}  (preview only; nomusic = post file)
+#  bed: {"file":..., "from_word":0, "to_word":-1, "under_db":10, "duck_db":10, "fade_out":2.0}  (preview only; nomusic = post file)
 # Ending pops/click are found from the words (Like / share / follow / Comment + the two options). EP2's version: mix_ep2.py.
 import os, json, subprocess, re, numpy as np
 D = os.environ['EP'].rstrip('/') + '/'; A = D + 'audio/'
@@ -53,9 +53,9 @@ if bc:
     fi = int(0.3 * SR); b[i0:i0 + fi] *= np.linspace(0, 1, fi)
     fo = int(bc.get('fade_out', 2.0) * SR); b[i0 + n - fo:i0 + n] *= np.linspace(1, 0, fo)
     sp = slice(i0, i0 + n); rv = np.sqrt(np.mean(v[sp] ** 2)); rb = np.sqrt(np.mean(b[sp] ** 2)) + 1e-9
-    b *= (rv / rb) * 10 ** (-bc.get('under_db', 7) / 20)
+    b *= (rv / rb) * 10 ** (-bc.get('under_db', 10) / 20)
     env = np.convolve(np.abs(v), np.ones(4800) / 4800, 'same')
-    duck = np.where(env > rv * 0.25, 10 ** (-bc.get('duck_db', 3.5) / 20), 1.0).astype(np.float32)
+    duck = np.where(env > rv * 0.25, 10 ** (-bc.get('duck_db', 10) / 20), 1.0).astype(np.float32)
     for t, lab in cues:  # music dips -8 dB for 1.2 s under each meme hit (BLOX_CITY rule)
         if lab.startswith(('ICON', 'MOUSE', 'extra')): continue
         a = int(t * SR); duck[a:a + int(1.2 * SR)] = np.minimum(duck[a:a + int(1.2 * SR)], 10 ** (-8 / 20))
