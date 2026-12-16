@@ -1,7 +1,8 @@
 """Finish a video: mix audio (voice + room tone + sfx cues + original score), burn word captions, mux the mp4.
 python tools/finish.py <slug> [--no-captions] [--music-source score|house|none] [--mood horror] [--score-seed N]
                               [--amb room] [--music path] [--music-speed 1.5] [--music-mode speed|tempo] [--audio-only]
-reads  videos/<slug>/frames/####.png, audio/voice.wav, audio/words.json, audio/cues.json (+ beats.json, see docs/AUDIO.md)
+                              [--voice-as-is]
+reads  videos/<slug>/frames/####.png, audio/voice.wav or preserved voice_source, audio/words.json, audio/cues.json
 music  default (config "music_source": "score"): tools/score.py writes a NEW original score for this video from its beat map
        (mood from --mood / story.json / config "score_mood"), copied to audio/music.wav and mixed as is (it is already
        shaped per beat), side-chain ducked under the voice (--duck-db, default -10).
@@ -9,7 +10,8 @@ music  default (config "music_source": "score"): tools/score.py writes a NEW ori
        --music-source house: the first file in studio/music/ (the old house bed, sped up --music-speed). Avoid: it is the
        repetitive track the user does not want; kept only for backward compatibility.
 room   tools/ambience.py renders audio/ambience.wav (cues {"t","amb":"school_hallway"} or --amb / config "ambience").
-writes videos/<slug>/audio/mix.m4a (mastered -14 LUFS / -1.5 dBTP, two-pass), captions.ass, out/final.mp4 (+ out/final_nocaptions.mp4)"""
+writes videos/<slug>/audio/mix.m4a (generated voice mastered -14 LUFS; --voice-as-is skips mastering), captions.ass,
+       out/final.mp4 (+ out/final_nocaptions.mp4)"""
 import argparse, glob, json, os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,11 +32,26 @@ ap.add_argument("--duck-db", default=str(CFG.get("duck_db", -10)))
 ap.add_argument("--amb", default=CFG.get("ambience", "room"))   # "none" = no room tone
 ap.add_argument("--amb-db", default="0")
 ap.add_argument("--voice-clarity", action="store_true")  # v3.7 EQ option; config.json controls whether it is enabled by default
+ap.add_argument("--voice-as-is", action="store_true", help="use preserved uploaded source without voice processing/mastering")
 ap.add_argument("--audio-only", action="store_true")  # stop after the mastered mix (no frames needed)
 ap.add_argument("--captions", default="v2", choices=["v2", "ass"])  # v2 = grouped words + accent colour (Pillow); ass = old one-word style (needs libass)
 o = ap.parse_args()
 vdir = os.path.join(STUDIO, "videos", o.slug)
 adir = os.path.join(vdir, "audio"); odir = os.path.join(vdir, "out"); os.makedirs(odir, exist_ok=True)
+voice_source = ""
+voice_source_duration = None
+if o.voice_as_is:
+    source_meta = os.path.join(adir, "voice_source.json")
+    if not os.path.exists(source_meta):
+        sys.exit("--voice-as-is requires voice_source.json; prepare the upload with voice.py --uploaded --no-trim.")
+    source_info = json.load(open(source_meta, encoding="utf-8"))
+    source_name = source_info.get("filename", "")
+    if not source_name or os.path.basename(source_name) != source_name:
+        sys.exit("voice_source.json has an invalid source filename.")
+    voice_source = os.path.join(adir, source_name)
+    if not os.path.isfile(voice_source):
+        sys.exit(f"preserved uploaded voiceover is missing: {voice_source}")
+    voice_source_duration = float(source_info["duration"])
 
 
 def duration(path):
@@ -44,6 +61,15 @@ def duration(path):
         return float(r.stdout.strip())
     except ValueError:
         return 0.0
+
+
+if o.voice_as_is:
+    measured_source_duration = duration(voice_source)
+    if measured_source_duration <= 0:
+        sys.exit(f"ffprobe could not measure preserved uploaded voiceover: {voice_source}")
+    if abs(measured_source_duration - voice_source_duration) > 0.05:
+        sys.exit("preserved voiceover duration no longer matches voice_source.json; rerun voice.py --uploaded.")
+    voice_source_duration = measured_source_duration
 
 
 src = o.music
@@ -95,12 +121,13 @@ _duck = [] if (_clar and not any(a.startswith("--duck-db") for a in sys.argv[1:]
 subprocess.run([sys.executable, os.path.join(HERE, "mix.py"), "--video", o.slug, "--music-db", o.music_db,
                 "--sfx-db", o.sfx_db, "--amb-db", o.amb_db] + _duck
                + (["--voice-clarity"] if _clar else [])
+               + (["--voice-as-is", "--voice", voice_source] if o.voice_as_is else [])
                + (["--music-level", "asis"] if score_used else []), check=True)
 
 # 1b. master loudness to -14 LUFS / -1.5 dBTP (earshot audited v1 at -19.5 LUFS: 5.5 dB too quiet for web)
 _mix = os.path.join(adir, "mix.m4a")
 _tmp = os.path.join(adir, "mix_norm.m4a")
-if os.path.exists(_mix) and not os.environ.get("NO_LOUDNORM"):
+if os.path.exists(_mix) and not o.voice_as_is and not os.environ.get("NO_LOUDNORM"):
     # two-pass linear loudnorm: measure, then one static gain (single-pass dynamic mode pumps the bed)
     _r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", _mix, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
                          "-f", "null", "-"], capture_output=True, text=True).stderr
@@ -117,7 +144,7 @@ if o.audio_only:
 
 # 2. captions (script words, one at a time; same look as the reference)
 words = json.load(open(os.path.join(adir, "words.json"), encoding="utf-8"))
-LAG = 1.3 / 30
+LAG = 0.0 if o.voice_as_is else 1.3 / 30
 
 
 def ts(t):
@@ -144,7 +171,7 @@ for i, w in enumerate(words):
     txt = re.sub(r"[^\w'$%,.]", "", w["word"]).strip(",.").upper()
     if not txt:
         continue
-    s = 0.0 if i == 0 else w["start"] + LAG
+    s = (w["start"] if o.voice_as_is else 0.0) if i == 0 else w["start"] + LAG
     e = (words[i + 1]["start"] + LAG) if i + 1 < len(words) else w["end"] + 0.4
     lines.append(f"Dialogue: 0,{ts(s)},{ts(e)},Word,,0,0,0,,{{\\pos(540,1607)}}{txt}")
 head = head.replace("{FONT}", kit.caption_font(CFG))
@@ -180,6 +207,8 @@ def tail_check(fps=30, max_black=6, dark=10.0):
     rep = dict(frames=nfr, frames_needed=need, trailing_black=black)
     d = dur
     if black > max_black:
+        if o.voice_as_is:
+            sys.exit(f"tail has {black} near-black frames; fix/re-render the picture instead of trimming uploaded voiceover.")
         keep = len(used) - black + max_black
         d = keep / fps; rep["trimmed_to_frames"] = keep
         print(f"tail: {black} black frames at the end -> cut to {keep} frames ({d:.2f} s); end on picture, not black")
@@ -210,6 +239,9 @@ def _has_ass():
 
 
 if not o.no_captions:
+    if o.voice_as_is and o.captions == "ass":
+        print("uploaded voiceover: using exact-transcript captions instead of legacy ASS styling")
+        o.captions = "v2"
     if o.captions == "ass" and _has_ass():
         subprocess.run(base + ["-vf", ",".join(_vpad + ["ass=captions.ass"])] + enc + [os.path.join("out", "final.mp4")], check=True)
     else:
@@ -223,6 +255,21 @@ if not o.no_captions:
                         "-map", "[v]", "-map", "2:a"] +
                        enc_c + [os.path.join("out", "final.mp4")], check=True)
         kit.rm_tree("caps")
+final_path = os.path.join("out", "final_nocaptions.mp4" if o.no_captions else "final.mp4")
+if o.voice_as_is:
+    final_duration = duration(final_path)
+    difference = abs(final_duration - voice_source_duration)
+    report = {
+        "source_voiceover": os.path.basename(voice_source),
+        "source_voiceover_duration_seconds": round(voice_source_duration, 3),
+        "final_video": os.path.basename(final_path),
+        "final_video_duration_seconds": round(final_duration, 3),
+        "absolute_difference_seconds": round(difference, 3),
+        "maximum_allowed_difference_seconds": 0.5,
+    }
+    json.dump(report, open(os.path.join(odir, "voice_duration_report.json"), "w", encoding="utf-8"), indent=1)
+    if difference > 0.5:
+        sys.exit(f"final video duration differs from uploaded voiceover by {difference:.3f}s (>0.5s); see out/voice_duration_report.json.")
 # 3b. frames are scratch: the finished videos are the product
 if kit.cfg().get("auto_clean_frames") and os.path.exists(os.path.join("out", "final.mp4")) and os.environ.get("KEEP_FRAMES") != "1":
     pass  # cleaned after the phone copy below

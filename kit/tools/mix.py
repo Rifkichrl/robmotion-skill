@@ -1,4 +1,5 @@
 # Final audio for a video: voice + sound cues from the sfx/ pack + optional music bed.
+# --voice-as-is preserves uploaded source samples and limits processing to non-voice stems.
 #   python tools/mix.py --video <slug>
 # reads  videos/<slug>/audio/voice.wav   (tools/voice.py)
 #        videos/<slug>/audio/cues.json   (tools/cues.mjs)
@@ -246,6 +247,28 @@ def end_guard(mix, n):
     return g, round(-ex, 1)
 
 
+def preserve_voice_headroom(voice, mix):
+    """Keep uploaded voice samples unchanged; reduce only the music/SFX/ambience where needed to prevent clipping."""
+    peak = float(np.abs(voice).max()) if voice.size else 0.0
+    if peak > 1.000001:
+        raise ValueError(f'uploaded voice samples exceed 0 dBFS ({peak:.6f}); cannot preserve them without clipping')
+    other = mix - voice
+    same_polarity = voice * other > 0
+    bound = (1.0 - np.abs(voice)) / (np.abs(other) + 1e-12)
+    needed = np.where(same_polarity, np.clip(bound, 0.0, 1.0), 1.0)
+    block = int(0.005 * SR)
+    count = -(-len(voice) // block)
+    gains = np.ones(count)
+    prev = 1.0
+    for i in range(count):
+        a, b = i * block, min(len(voice), (i + 1) * block)
+        target = float(needed[a:b].min())
+        prev = min(target, prev + 0.1)  # quick attack, ~50 ms recovery; voice is never attenuated
+        gains[i] = prev
+    sample_gains = np.repeat(gains, block)[:len(voice), None]
+    return voice + other * sample_gains, float(gains.min()), sample_gains
+
+
 def hold_mask(beats, n):
     # 1 normally, 0 inside each hold (30 ms out, 250 ms back in): music and sfx stop, voice and room tone stay
     m = np.ones(n)
@@ -372,6 +395,55 @@ def rms_db(x):
     return float(20 * np.log10(np.sqrt((np.asarray(x) ** 2).mean()) + 1e-12))
 
 
+def measure_lufs(x):
+    if not len(x):
+        return None
+    raw = np.asarray(x, dtype=np.float32).astype('<f4', copy=False).tobytes()
+    p = subprocess.run(
+        ['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-',
+         '-af', 'ebur128', '-f', 'null', '-'],
+        input=raw, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    if p.returncode:
+        raise RuntimeError('ffmpeg ebur128 failed while measuring audio stems: ' +
+                           p.stderr.decode('utf-8', errors='replace')[-1000:])
+    text = p.stderr.decode('utf-8', errors='replace')
+    matches = re.findall(r'\bI:\s*(-?(?:\d+(?:\.\d+)?|inf))\s+LUFS', text, re.I)
+    if not matches:
+        raise RuntimeError('ffmpeg ebur128 returned no integrated LUFS measurement.')
+    return float(matches[-1])
+
+
+def calibrate_uploaded_music(music, voice, talk):
+    speech = talk[:len(voice)] > 0.5
+    gaps = talk[:len(voice)] < 0.05
+    if not speech.any():
+        return music, {}
+    voice_speech_lufs = measure_lufs(voice[speech])
+    if voice_speech_lufs is None or not np.isfinite(voice_speech_lufs):
+        return music, {}
+    gap_adjustment = 0.0
+    if gaps.any():
+        gap_lufs = measure_lufs(music[:len(voice)][gaps])
+        if gap_lufs is not None and np.isfinite(gap_lufs) and gap_lufs > -24.0:
+            gap_adjustment = -24.0 - gap_lufs
+            music *= db(gap_adjustment)
+    speech_adjustment = 0.0
+    for _ in range(4):
+        speech_lufs = measure_lufs(music[:len(voice)][speech])
+        if speech_lufs is None or not np.isfinite(speech_lufs):
+            break
+        correction = voice_speech_lufs - 20.0 - speech_lufs
+        if abs(correction) < 0.1:
+            break
+        factor = db(correction)
+        music *= (1.0 + (factor - 1.0) * talk)[:, None]
+        speech_adjustment += correction
+    return music, {
+        'gap_level_adjustment_db': round(gap_adjustment, 2),
+        'speech_level_adjustment_db': round(speech_adjustment, 2),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--video', default='')
@@ -384,6 +456,8 @@ def main():
     ap.add_argument('--music-level', default='peak', choices=['peak', 'asis'])
     ap.add_argument('--no-beat-auto', action='store_true')
     ap.add_argument('--no-ride', action='store_true')   # no beat-level fader ride (BEAT_RIDE_DB)
+    ap.add_argument('--voice-as-is', action='store_true',
+                    help='preserve uploaded voice samples and skip voice processing/mastering')
     ap.add_argument('--voice-clarity', action='store_true', help='optional voice HPF+presence and bed bass shelf; '
                     'bed starts 10 dB under VO for gaps and is ducked 10 dB during speech; config.json can disable it')
     ap.add_argument('--clarity-scoop', action='store_true', help='with --voice-clarity: also scoop the bed 2.5 kHz -4 dB (beds with mids)')
@@ -393,7 +467,7 @@ def main():
         _cfg = json.load(open(os.path.join(ROOT, 'config.json')))
     except Exception:
         _cfg = {}
-    clarity = o.voice_clarity or bool(_cfg.get('voice_clarity', True))
+    clarity = not o.voice_as_is and (o.voice_clarity or bool(_cfg.get('voice_clarity', True)))
     if clarity and not explicit_duck:
         o.duck_db = CLARITY_DUCK_DB
     if o.video:
@@ -409,7 +483,8 @@ def main():
     voice_p, cues_p, out_p, music_p = o.voice or voice_p, o.cues or cues_p, o.out or out_p, o.music or music_p
 
     voice = decode(voice_p, af=CLARITY_VOICE_AF if clarity else None)
-    voice *= db(VOICE_PEAK_DB) / max(np.abs(voice).max(), 1e-9)
+    if not o.voice_as_is:
+        voice *= db(VOICE_PEAK_DB) / max(np.abs(voice).max(), 1e-9)
     allcues = json.load(open(cues_p)) if os.path.exists(cues_p) else []
     cues = [c for c in allcues if c.get('name')]          # sound cues; beat/amb cues have no name
     beats = sorted([c for c in allcues if c.get('beat')], key=lambda c: c['t'])
@@ -463,7 +538,7 @@ def main():
     # R3-2: a whip lands where the next line starts (test_seq 7.40 s): the voice masked it (earshot 'spoken word', no
     # whoosh). Tuck the voice WHIP_TUCK_DB under the whoosh body (cut-0.22 .. cut+0.10 s, 40 ms ramps) so the air reads.
     for tr in trans:
-        if tr['kind'] != 'whip': continue
+        if o.voice_as_is or tr['kind'] != 'whip': continue
         a, b, r = int((tr['t'] - 0.22) * SR), int((tr['t'] + 0.10) * SR), int(0.04 * SR)
         g = np.ones(len(voice)); lo = db(WHIP_TUCK_DB)
         for i0, i1, v0, v1 in ((a - r, a, 1, lo), (a, b, lo, lo), (b, b + r, lo, 1)):
@@ -471,7 +546,7 @@ def main():
             if i1c > i0c: g[i0c:i1c] = np.linspace(v0, v1, i1 - i0)[i0c - i0:i1c - i0]
         voice = voice * g[:, None]
     mix = np.zeros((n, 2)); mix[:len(voice)] += voice
-    if VOICE_ROOM_DB is not None:   # R2-1: a dry mono voice over beds measured side -21.8 dB under mid (REF1 -14.5..-5)
+    if not o.voice_as_is and VOICE_ROOM_DB is not None:   # R2-1: a dry mono voice over beds measured side -21.8 dB under mid (REF1 -14.5..-5)
         vr = decorrelate(voice.mean(axis=1), delay=0.009, hp=300.0) * db(VOICE_ROOM_DB)
         mix[:len(voice), 0] += vr; mix[:len(voice), 1] -= vr
     bus = np.zeros((n, 2)); bus_th = np.zeros((n, 2))   # bus_th: cues marked "through" play inside a hold
@@ -492,6 +567,7 @@ def main():
     beat_dips = {round(float(b['t']), 3) for b in btypes if str(b['beat']).lower() in DIP_BEATS} if o.music_level == 'peak' else set()
     dips = sorted({round(tr['t'], 3) for tr in trans} | beat_dips)
     report = dict(transitions=trans, dips=dips, voice_clarity=bool(clarity))
+    music_for_measure = np.zeros((n, 2))
 
     # ---- music bed ----
     if music_p:
@@ -501,6 +577,10 @@ def main():
             vs = voice[:n][talk[:len(voice)] > 0.5] if (talk[:len(voice)] > 0.5).any() else voice
             m *= db(rms_db(vs) - CLARITY_BED_UNDER_DB - rms_db(m))
             report['bed_under_voice_db_rms'] = round(rms_db(vs) - rms_db(m), 1)
+        elif o.voice_as_is:
+            vs = voice[:n][talk[:len(voice)] > 0.5] if (talk[:len(voice)] > 0.5).any() else voice
+            m *= db(rms_db(vs) - 10.0 - rms_db(m))
+            report['bed_under_voice_db_rms'] = round(rms_db(vs) - rms_db(m), 1)
         elif o.music_level == 'peak':
             m *= db(o.music_db) / max(np.abs(m).max(), 1e-9)
             if beats and not o.no_beat_auto: m *= beat_gain(beats, n)[:, None]
@@ -509,6 +589,9 @@ def main():
         duck = 1 + (db(o.duck_db) - 1) * talk
         m *= (duck * (1 + (db(SC_MUSIC_DB) - 1) * key) * dip_curve(dips, n))[:, None]
         m = fade(m, int(0.3 * SR), int(0.25 * SR)) * hold[:, None]   # 1.0 s end fade sagged the last beat
+        if o.voice_as_is:
+            m, report['uploaded_music_calibration'] = calibrate_uploaded_music(m, voice, talk)
+        music_for_measure = m.copy()
         mix += m
         # measured duck: music level while the voice talks vs in the gaps (same 100 ms windows, dips excluded)
         h = int(0.02 * SR); kk = n // h
@@ -533,16 +616,43 @@ def main():
         mix += a
         report['amb_side'] = round(side_db(a), 1)
 
-    if not o.no_ride and btypes:
+    if not o.voice_as_is and not o.no_ride and btypes:
         mix *= ride_curve(btypes, n)[:, None]; report['ride'] = True
-    eg, report['end_guard_db'] = end_guard(mix, n)
-    mix *= eg[:, None]
-    mix, dip = limit(mix)
+    if o.voice_as_is:
+        mix, bed_gain, nonvoice_gains = preserve_voice_headroom(voice, mix)
+        music_for_measure *= nonvoice_gains
+        report['voice_source_preserved'] = True
+        report['nonvoice_headroom_gain_min'] = round(bed_gain, 4)
+        dip = 1.0
+    else:
+        eg, report['end_guard_db'] = end_guard(mix, n)
+        mix *= eg[:, None]
+        mix, dip = limit(mix)
+    talk_for_measure = talk[:len(voice)] > 0.5
+    speech_voice = voice[talk_for_measure]
+    speech_music = music_for_measure[:len(voice)][talk_for_measure]
+    gap_music = music_for_measure[talk[:n] < 0.05]
+    voice_speech_lufs = measure_lufs(speech_voice)
+    music_speech_lufs = measure_lufs(speech_music)
+    report['stem_loudness'] = {
+        'method': 'FFmpeg ebur128 on aligned stems after ducking; speech/gap windows selected by mix.py speaking detector',
+        'voice_integrated_lufs': measure_lufs(voice),
+        'voice_speech_lufs': voice_speech_lufs,
+        'music_speech_lufs': music_speech_lufs,
+        'voice_minus_music_speech_lufs': (
+            round(voice_speech_lufs - music_speech_lufs, 2)
+            if voice_speech_lufs is not None and music_speech_lufs is not None else None),
+        'music_gap_lufs': measure_lufs(gap_music),
+        'speech_window_seconds': round(len(speech_voice) / SR, 3),
+        'gap_window_seconds': round(len(gap_music) / SR, 3),
+    }
     report['mix_side_db'] = round(side_db(mix), 1)
     encode(out_p, mix)
     json.dump(report, open(os.path.join(os.path.dirname(out_p), 'mix_report.json'), 'w'), indent=1)
+    protection = (f', nonvoice headroom gain min {bed_gain:.3f}' if o.voice_as_is
+                  else f', limiter max dip {20 * np.log10(dip):.1f} dB')
     print(f'wrote {out_p}: {n / SR:.2f}s, {len(placed)} cues placed ({", ".join(f"{k} {v}" for k, v in sorted(used.items(), key=lambda kv: -kv[1]))})'
-          + (f', music {os.path.basename(music_p)}' if music_p else '') + f', peak {20 * np.log10(np.abs(mix).max() + 1e-9):.1f} dBFS, limiter max dip {20 * np.log10(dip):.1f} dB')
+          + (f', music {os.path.basename(music_p)}' if music_p else '') + f', peak {20 * np.log10(np.abs(mix).max() + 1e-9):.1f} dBFS{protection}')
     print(f"  stereo side {report['mix_side_db']} dB under mid (target -14..-8), duck applied {report.get('duck_db_applied')} dB "
           f"(target -8..-12; music level talk vs gaps {report.get('duck_db_measured')} dB), {len(trans)} transitions, {len(dips)} music dips")
 

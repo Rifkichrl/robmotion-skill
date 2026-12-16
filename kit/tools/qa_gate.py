@@ -68,8 +68,37 @@ def check_audio(slug, vdir):
         return
     m = json.load(open(mp))
     lufs, tp = m.get("lufs"), m.get("true_peak_dbtp")
-    ok = lufs is not None and -15 <= lufs <= -13 and tp is not None and tp < -1.0
-    add("ok" if ok else "FAIL", "audio loudness", f"{lufs} LUFS (target -15..-13), true peak {tp} dBTP (< -1)")
+    source_meta = os.path.join(vdir, "audio", "voice_source.json")
+    if os.path.exists(source_meta):
+        dm = os.path.join(vdir, "out", "voice_duration_report.json")
+        mix_report = os.path.join(vdir, "audio", "mix_report.json")
+        if not (os.path.exists(dm) and os.path.exists(mix_report)):
+            add("FAIL", "uploaded voice preservation", "missing duration or mix preservation report")
+            return
+        d = json.load(open(dm)); mix = json.load(open(mix_report))
+        delta = d.get("absolute_difference_seconds")
+        intact = bool(mix.get("voice_source_preserved"))
+        stems = mix.get("stem_loudness", {})
+        difference = stems.get("voice_minus_music_speech_lufs")
+        levels_ok = isinstance(difference, (int, float)) and 18 <= difference <= 22
+        ok = isinstance(delta, (int, float)) and delta <= 0.5 and intact and levels_ok
+        add("ok" if ok else "FAIL", "uploaded voice preservation",
+            f"voice source {'used without voice processing' if intact else 'preservation not verified'}; "
+            f"VO {lufs} LUFS / {tp} dBTP (measured, no absolute normalization target); "
+            f"VO/music speech difference {difference} dB (target 18-22 dB); duration difference {delta}s (<= 0.5s)")
+    else:
+        ok = lufs is not None and -15 <= lufs <= -13 and tp is not None and tp < -1.0
+        add("ok" if ok else "FAIL", "audio loudness", f"{lufs} LUFS (target -15..-13), true peak {tp} dBTP (< -1)")
+        mix_report = os.path.join(vdir, "audio", "mix_report.json")
+        if os.path.exists(mix_report):
+            stems = json.load(open(mix_report)).get("stem_loudness", {})
+            difference = stems.get("voice_minus_music_speech_lufs")
+            levels_ok = isinstance(difference, (int, float)) and 18 <= difference <= 22
+            add("ok" if levels_ok else "FAIL", "speech music level",
+                f"VO/music difference {difference} dB (target 18-22 dB); "
+                f"VO {stems.get('voice_speech_lufs')} LUFS, music {stems.get('music_speech_lufs')} LUFS")
+        else:
+            add("FAIL", "speech music level", "mix_report.json has no aligned stem measurements")
     sil = m.get("digital_silence_frac", 0)
     add("ok" if sil <= 0.02 else "FAIL", "audio silence", f"digital silence {sil:.1%} (<= 2 %: room tone fills holds)")
 

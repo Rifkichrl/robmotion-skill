@@ -1,8 +1,7 @@
-# @rblxanimates permanent cast (Blox Town) — v3 "finished" designs
+# RobMotion reusable characters
 
-Code: `rbx/cast.py`. Status: **v3 APPROVED (2026-11-14)**; review renders in `videos/rblx_cast_v3/`
-(look-dev script `videos/rblx_cast_v3/lookdev.py`). The approved v2 renders stay in `videos/rblx_cast/` until the user signs off.
-Built to `docs/REF2_CHARACTERS_WORLD.md` (proportions §2, faces §3, hair §4).
+RobMotion has ten existing reusable character profiles. The eight named production characters are in `rbx/cast.py`;
+Eddie and Teacher are existing general-purpose presets in `rbx/chars.py`. Reuse these before designing a new character.
 
 ```python
 from rbx import cast
@@ -15,7 +14,7 @@ cast.hop(ch, t), cast.walk2(ch, t0, t1, p0, p1), cast.react(ch, t, "shock", "sho
 ```
 `round_head=` is still accepted (ignored). `rim=True` adds a soft NEUTRAL cool rim (`#cfe2ff`); no character has emissive/neon parts.
 
-## Construction (all 8)
+## Named production cast (8)
 - R6 `chars.Char` rig; head swapped for a bevelled cube 1.2 x 1.14 x 1.14 (bevel 0.22, 5 seg) — same head for everyone (Luna 1.06 wider).
 - Faces: layered atlases `assets/faces/v3_<role>_eyes.png / _mouth.png` from `tools/make_cast_v3_faces.py` (same 4x4 cells as
   every face, so face/blink/talk/motion work; all EYE/MOUTH names exist incl. side_l/side_r/down/closed/wide, o/wavy).
@@ -35,6 +34,26 @@ cast.hop(ch, t), cast.walk2(ch, t0, t1, p0, p1), cast.react(ch, t, "shock", "sho
 | Dad | **Rick**, 48 (skin `#b07a52`, = Mom) | black slick-back, grey temples + streaks | red/black buffalo-check flannel, charcoal grill apron, khakis, spatula | `dad` |
 | Grandpa | **Otto**, 78 | bald, white side puffs, sculpted walrus moustache | 3D round glasses, green sweater vest, 3D red bow tie, cane, hunch | `grandpa` |
 | Grandma | **Pearl**, 74 | silver swept fringe + high bun w/ wooden needle | 3D rose cat-eye glasses, 3D pearls, lavender cardigan, rose dress, knitting; `gamer=True` headset | `grandma` |
+
+## Additional reusable profiles (existing; not new designs)
+
+These are simpler general-purpose `Char` presets rather than members of the named production cast. They are already
+implemented and can be created directly; do not duplicate them to reach the ten-character minimum.
+
+| Profile | Existing constructor | Distinguishing design |
+|---|---|---|
+| Eddie | `chars.eddie(name="Eddie")` | Blue shirt, bolt emblem, spiky hair, hero face |
+| Teacher | `chars.teacher(name="Teacher")` | Long-sleeved blue shirt, cap, moustache face |
+
+```python
+from rbx import chars
+
+eddie = chars.eddie(name="Eddie")
+teacher = chars.teacher(name="Teacher")
+```
+
+In scene code these are ordinary `Char` instances and use the existing `chars`/`acting` rig helpers. Use `cast.make()`
+for the eight named production characters and their cast-specific look/prop options.
 
 ## Personalities, catchphrases
 - **Harry**: confident, warm, breaks the fourth wall, awkward around Luna. "Plot twist!"

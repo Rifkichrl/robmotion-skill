@@ -1,7 +1,8 @@
 # Voice pipeline: raw voiceover + the script it was read from -> tight audio and frame-accurate
 # word timings.
 #   python tools/voice.py --video <slug> --voice raw_voice.mp3 [--script videos/<slug>/script.txt]
-# writes videos/<slug>/audio/voice.wav + voice.m4a   pauses tightened (48k mono)
+# writes videos/<slug>/audio/voice.wav + voice.m4a   analysis/pipeline conversion (48k mono)
+#        videos/<slug>/audio/voice_source.<ext>       untouched copy when --uploaded is set
 #        videos/<slug>/audio/words.json              [{word, start, end}] in seconds, script words
 #        videos/<slug>/audio/sentences.json          [{text, start, end, startFrame, endFrame, words:[i0,i1]}]
 #        src/videos/<slug>/captions.js               [word, startFrame], same format as src/captions.js
@@ -10,18 +11,15 @@
 #        --silence-db -38 (what counts as a pause, relative to speech level),
 #        --no-snap leaves whisper's word starts alone (see snap_to_speech).
 #
-# How it works. The words on screen are the SCRIPT's words, never a transcript: whisper is
-# only used as a clock. It transcribes the raw file with word timestamps, its words are
-# matched to the script's (difflib on normalised tokens), and script words whisper heard
-# differently (digits for numbers, a misheard name) take or share the time of whatever
-# whisper put there. Pauses are then found in the audio itself (RMS) and capped, sentence
-# ends being known from the script, and every time is shifted by what was cut before it, so
-# whisper runs once and the timings stay exact.
+# How it works. Generated voice can align script words to Whisper's timestamps and tighten pauses.
+# With --uploaded, the source is preserved, trimming/snapping is disabled, and either the
+# supplied transcript must match Whisper's normalized words exactly or Whisper's own words
+# are used. Uploaded word times are therefore never interpolated from a mismatching script.
 #
 # Run it with any python that has numpy. faster-whisper lives in its own interpreter on this
 # machine (WHISPER_PY below, or env WHISPER_PYTHON); if this python cannot import it, the
 # script calls itself there for the transcription step only (--transcribe in out).
-import argparse, difflib, json, os, re, subprocess, sys, wave
+import argparse, difflib, json, os, re, shutil, subprocess, sys, wave
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -83,6 +81,18 @@ def whisper_words(src, cache, force=False):
     words = json.load(open(tmp)); os.remove(tmp)
     json.dump({'source': stamp, 'words': words}, open(cache, 'w'))
     return words
+
+
+def media_duration(src):
+    p = subprocess.run(
+        ['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src],
+        capture_output=True, text=True)
+    if p.returncode:
+        sys.exit(f'ffprobe could not read uploaded voiceover: {p.stderr.strip()}')
+    try:
+        return float(p.stdout.strip())
+    except ValueError:
+        sys.exit(f'ffprobe returned no valid duration for uploaded voiceover: {src}')
 
 
 # ---- script <-> whisper alignment -------------------------------------------------------
@@ -236,11 +246,13 @@ def retime(t, cuts):
 
 
 # ---- outputs ------------------------------------------------------------------------------
-def captions(script, times, fps):
-    caps = [[w, int(round(s * fps + CAPTION_LAG))] for w, (s, _) in zip(script, times)]
-    if caps: caps[0][1] = 0                    # the first word is up from the first frame
-    for i in range(1, len(caps)):              # one word per frame at most
-        if caps[i][1] <= caps[i - 1][1]: caps[i][1] = caps[i - 1][1] + 1
+def captions(script, times, fps, uploaded=False):
+    lag = 0 if uploaded else CAPTION_LAG
+    caps = [[w, int(round(s * fps + lag))] for w, (s, _) in zip(script, times)]
+    if caps and not uploaded: caps[0][1] = 0  # generated-voice style starts on the first frame
+    if not uploaded:
+        for i in range(1, len(caps)):          # generated captions allow one word per frame at most
+            if caps[i][1] <= caps[i - 1][1]: caps[i][1] = caps[i - 1][1] + 1
     return caps
 
 
@@ -260,18 +272,28 @@ def main():
     ap.add_argument('--video', required=True); ap.add_argument('--voice', required=True)
     ap.add_argument('--script', default=''); ap.add_argument('--fps', type=float, default=30)
     ap.add_argument('--no-trim', action='store_true'); ap.add_argument('--force', action='store_true')
+    ap.add_argument('--uploaded', action='store_true', help='preserve the original source and require transcript alignment')
     ap.add_argument('--silence-db', type=float, default=-38.0); ap.add_argument('--no-snap', action='store_true')
     o = ap.parse_args()
+    if o.uploaded and not o.no_trim:
+        sys.exit('--uploaded requires --no-trim; uploaded voiceover timing must remain unchanged.')
     adir = os.path.join(ROOT, 'videos', o.video, 'audio'); cdir = adir
     os.makedirs(adir, exist_ok=True); os.makedirs(cdir, exist_ok=True)
-    script_p = o.script or os.path.join(ROOT, 'videos', o.video, 'script.txt')
+    script_p = o.script or ('' if o.uploaded else os.path.join(ROOT, 'videos', o.video, 'script.txt'))
 
     heard = whisper_words(o.voice, os.path.join(adir, 'whisper.json'), o.force)
-    if os.path.exists(script_p):
+    if o.uploaded and os.path.exists(script_p):
+        text = ' '.join(l for l in open(script_p, encoding='utf-8').read().splitlines() if not l.lstrip().startswith('#'))
+        script = script_words(text)
+        heard_tokens = [norm(h['w']) for h in heard if norm(h['w'])]
+        if [norm(w) for w in script] != heard_tokens:
+            sys.exit('Uploaded voiceover transcript does not exactly match faster-whisper output. '
+                     'Review/correct script.txt against the audio, then rerun; no guessed word timings were written.')
+    elif os.path.exists(script_p):
         text = ' '.join(l for l in open(script_p, encoding='utf-8').read().splitlines() if not l.lstrip().startswith('#'))
         script = script_words(text)
     else:
-        print(f'warning: no script at {script_p}; captions will be whisper\'s own words')
+        print(f'warning: no matching transcript at {script_p}; captions will be whisper\'s own words')
         script = [h['w'] for h in heard if norm(h['w'])]
     times, st = align(script, heard)
     print(f"aligned {st['script_words']} script words to {st['whisper_words']} whisper words: {st['matched']} matched exactly, {len(st['loose'])} loose stretches")
@@ -279,7 +301,21 @@ def main():
     if st['matched'] < 0.8 * st['script_words']: print('warning: under 80% of the script matched; is this the right script for this audio?')
 
     x = load(o.voice); before = len(x) / SR
-    if not o.no_snap: times = snap_to_speech(times, x)
+    if o.uploaded:
+        duration = media_duration(o.voice)
+        if abs(before - duration) > 0.05:
+            sys.exit(f'48 kHz analysis duration differs from uploaded source by {abs(before - duration):.3f}s.')
+        ext = os.path.splitext(o.voice)[1].lower()
+        if not ext:
+            sys.exit('Uploaded voiceover must have a recognizable file extension.')
+        source_name = 'voice_source' + ext
+        source_copy = os.path.join(adir, source_name)
+        if os.path.abspath(o.voice) != os.path.abspath(source_copy):
+            shutil.copy2(o.voice, source_copy)
+        json.dump({'filename': source_name, 'duration': duration},
+                  open(os.path.join(adir, 'voice_source.json'), 'w', encoding='utf-8'), indent=1)
+        print(f'preserved original voiceover: {source_name} ({duration:.3f}s)')
+    if not o.no_snap and not o.uploaded: times = snap_to_speech(times, x)
     cuts = [] if o.no_trim else plan_cuts(find_pauses(x, o.silence_db), before, times, script)
     y = apply_cuts(x, cuts) if cuts else x
     times = [[retime(s, cuts), retime(e, cuts)] for s, e in times]
@@ -289,7 +325,7 @@ def main():
 
     json.dump([{'word': w, 'start': round(s, 3), 'end': round(e, 3)} for w, (s, e) in zip(script, times)], open(os.path.join(adir, 'words.json'), 'w', encoding='utf-8'), indent=0, ensure_ascii=False)
     json.dump(sentences(script, times, o.fps), open(os.path.join(adir, 'sentences.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
-    caps = captions(script, times, o.fps)
+    caps = captions(script, times, o.fps, uploaded=o.uploaded)
     with open(os.path.join(cdir, 'captions.js'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('// [word, startFrame] - generated by tools/voice.py from the script and the voice timing\nexport const CAPTIONS = ' + json.dumps(caps, ensure_ascii=False) + ';\n')
     print(f'wrote {len(caps)} captions, last word at frame {caps[-1][1]} ({len(y) / SR * o.fps:.0f} frames of audio)')

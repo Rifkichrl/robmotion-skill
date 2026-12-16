@@ -3,7 +3,7 @@
   "voice_preset": "alex_ep1",
   "voice_id": "yl2ZDV1MzN4HbQJbMihG",
   "tts_model": "eleven_v3",
-  "blender": "/Applications/Blender.app/Contents/MacOS/Blender",
+  "blender": "",
   "tmp_dir": "~/RobloxStories_tmp",
   "auto_clean_frames": true,
   "caption_v2": { "colors": ["#b46bff", "#26d9ff", "#ffffff", "#ff4bd8"] },

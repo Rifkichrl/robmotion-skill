@@ -12,14 +12,15 @@ fast cuts. Treat the two worked examples in `videos/` as the gold standard.
 > The table below is the v1 gold standard; where it conflicts with the banner, the banner wins.
 >
 > **v3.7 update (2026-11-14) overrides the v2 pace:** measured high-view refs run 262-293 wpm; In this world/town,
-> horror and comedy now target **255-290 wpm** with constant hype (docs/research/NARRATION_HYPE.md), length up to 120 s.
+> horror and comedy now target **255-290 wpm** with constant hype (docs/research/NARRATION_HYPE.md). RobMotion Skill V2
+> standalone videos target 60-180 s; consult `docs/FORMATS.json` for the selected story tier.
 > All per-format numbers: `docs/FORMATS.json` / `python tools/format_preset.py <format>`.
 
 ## 1. Numbers to hit
 
 | Metric | Gold standard (3 Eddie videos) | All 9 | Our target |
 |---|---|---|---|
-| Length | 111-123s | 68-140s | 60-120s (default ~110s) |
+| Length | 111-123s | 68-140s | 60-180s (default ~110s) |
 | Words | 475-518 | 333-608 | ~4.3 words per second of video |
 | Words per minute | 256-258 | 158-297 | 255-280 after speed-up and trim |
 | Words in first 15s | 67-74 | 44-74 | 68-75 |

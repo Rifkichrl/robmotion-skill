@@ -29,6 +29,28 @@ dictionary (`look`, `focus`, `origin`, `cams`) and support day/night. Set `"back
 choose it without changing the city default. Validate with `blender -b --factory-startup -P tools/world_stills.py -- selected 8`
 or pass `city_background` / `village_background` to render their stills.
 
+### Choose the scene atmosphere from the story
+
+After story approval and before shot planning, infer the setting from the actual script. Automatically infer city
+day/night from story cues (morning/daytime or after school -> day; midnight or sleeping streets -> night). If a neutral
+city scene has no time cue, use daytime. Show the user the proposed per-scene location, set, time, weather, and asset/effect
+for confirmation or changes; do not make them choose day/night for every scene. Infer weather from the story too; if
+unstated, recommend a fitting option. If they delegate or request random choices, choose once per scene and record the
+decision; never vary time or weather between shots in the same continuous scene. Put the confirmed exterior choice in
+`story.json` as `"background_set"` and record each scene's location, time, weather, and asset/effect under
+`"environment_by_scene"`. `T.background_set()` reads `"background_set"`; time and weather still need to be applied by the
+scene builder.
+
+- Clear day: blue gradient sky and sun (`rbx/world.py` `sky()` / `sun()`).
+- Partly cloudy day: `T.sky("day")` uses the bundled Poly Haven Kloofendal 1k HDRI when present.
+- Dusk/night: use the existing dusk/night world and matching practical lights; the village builder accepts `night=True`.
+  The city builder also sets a night sky when called with `night=True`.
+- Rain: use the existing procedural `A.rain(center, size, t0, t1)` effect with a cloudy/dark sky and readable practical
+  lighting. Rain is an effect, not a bundled rain HDRI.
+
+Do not apply a generic exterior background to a scripted interior. Preserve named locations such as the school, home, or
+classroom, and use their windows/lighting to reflect exterior conditions when visible.
+
 ## Locations (number_lies Ep 1 coverage)
 main_street (shops with OPEN->CLOSED `t_flip`, police car + 2 officers, walkers, lamps/benches/planters/hydrants/A-frame/news box, RBLX ANIMATES plaque) ·
 pharmacy_corner (dusk, giant `street_screen`, pass `screen_lines=`) · night_street (amber lamps, lit windows; cam `alone`) ·

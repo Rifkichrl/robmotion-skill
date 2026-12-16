@@ -265,16 +265,33 @@ def hide_rules(vdir, words):
     return f
 
 
-def events_for(words, emph, c):
-    clean = lambda s: re.sub(r"[^\w'$%:]", "", s).upper()
+def events_for(words, emph, c, preserve_text=False, cuts=()):
+    clean = (lambda s: s) if preserve_text else (lambda s: re.sub(r"[^\w'$%:]", "", s).upper())
     accents = THEMES.get(c.get("theme", "ref1"), THEMES["ref1"])
     gs = groups_of(words, int(c.get("group", 3)))
+    if preserve_text and cuts:
+        split_at = set()
+        for cut in cuts:
+            for i, word in enumerate(words):
+                if word["start"] >= cut - 1e-3:
+                    split_at.add(i)
+                    break
+        split = []
+        for group in gs:
+            part = []
+            for i in group:
+                if i in split_at and part:
+                    split.append(part); part = []
+                part.append(i)
+            if part:
+                split.append(part)
+        gs = split
     keys = pick_keys(words, gs, emph, float(c.get("key_share", 1 / 3)))
     ev = []
     for gi, g in enumerate(gs):
         toks = [clean(words[i]["word"]) for i in g]
         key = keys.get(gi)
-        s = 0.0 if gi == 0 else words[g[0]]["start"]
+        s = (words[g[0]]["start"] if preserve_text else 0.0) if gi == 0 else words[g[0]]["start"]
         e = words[gs[gi + 1][0]]["start"] if gi + 1 < len(gs) else words[g[-1]]["end"] + 0.4
         ev.append((s, e, toks, key, accents[gi % len(accents)]))
     return ev
@@ -302,15 +319,19 @@ def main(slug):
     tp = os.path.join(vdir, "timers.json")
     if os.path.exists(tp):
         timers = json.load(open(tp, encoding="utf-8"))
-    words = snap_to_voice(vdir, words)
-    events = events_for(words, emph, c)
+    uploaded = os.path.exists(os.path.join(vdir, "audio", "voice_source.json"))
+    if not uploaded:
+        words = snap_to_voice(vdir, words)
+    cuts = [t0 for t0, _, _ in shot_spans(vdir, words)] if uploaded else ()
+    events = events_for(words, emph, c, preserve_text=uploaded, cuts=cuts)
     # the last caption holds to the end of the sound (R2-2: never end on a bare frame after the last word)
     import subprocess
     vd = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                          os.path.join(vdir, "audio", "voice.wav")], capture_output=True, text=True).stdout.strip()
     if events and vd:
         e = events[-1]; events[-1] = (e[0], max(e[1], float(vd) + 0.2), *e[2:])
-    events = snap_to_cuts(vdir, words, events)
+    if not uploaded:
+        events = snap_to_cuts(vdir, words, events)
     at = placements(vdir, words, c)
     ypos = {}
     for e in events:

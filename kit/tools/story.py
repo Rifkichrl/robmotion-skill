@@ -21,9 +21,9 @@ except Exception:
     pass
 
 # ---- rules (keep in sync with docs/STORY_ENGINE.md) -------------------------------------------------------
-# v3.7: from docs/FORMATS.json default format (in_this_world): 255-290 wpm delivered, length 60-120 s (was 215-245 / 80-90)
+# Defaults are replaced from docs/FORMATS.json when available (RobMotion Skill V2 standalone target: 60-180 s).
 WPM_MIN, WPM_TARGET, WPM_MAX = 255, 270, 290          # tools/pacing.py narration window (format in_this_world)
-DUR_MIN, DUR_MAX = 60.0, 120.0                        # up to 120 s
+DUR_MIN, DUR_MAX = 60.0, 180.0                        # standalone video target: 1-3 minutes
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import format_preset as _FP
