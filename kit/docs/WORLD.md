@@ -11,6 +11,24 @@ indigo night + amber practicals. **Reuse these modules; extend them rather than 
 | `rbx/crowd.py` | Instanced unrigged extras (variants c0-c11, police, doctor, student_a/b). `crowd(..., n=1500, mode="grid")` is cheap. `numbers(obs)` floating badges. Use cast.py rigs for anyone who acts. |
 | `rbx/townmap.py` | Paper map (`town_map`), `pin`, `route(stops, t0, t1)` draws itself with a pin riding the head. |
 
+## Reusable city and village backgrounds
+
+`T.background_set()` builds the selected exterior establishing set. It resolves, in order: an explicit name; the episode's
+`videos/<slug>/story.json` `"background_set"` value when `slug=` is provided; `config.json` `"background_set"`; then
+`"city"`. Supported values are `"city"` and `"village"` (aliases: `"town"`, `"urban"`, `"kampung"`, `"desa"`).
+Unknown values raise an error instead of silently choosing a different set.
+
+```python
+L = T.background_set(slug=slug)              # episode choice, then config, then city
+L = T.background_set("village", night=True)  # explicit one-shot override
+```
+
+The city set is an unbranded variation of the modular main street; the village set includes a narrow road, Indonesian
+warung and homes, irrigation ditches, rice plots, roadside trees and a distant tree line. Both return the standard location
+dictionary (`look`, `focus`, `origin`, `cams`) and support day/night. Set `"background_set": "village"` per episode to
+choose it without changing the city default. Validate with `blender -b --factory-startup -P tools/world_stills.py -- selected 8`
+or pass `city_background` / `village_background` to render their stills.
+
 ## Locations (number_lies Ep 1 coverage)
 main_street (shops with OPEN->CLOSED `t_flip`, police car + 2 officers, walkers, lamps/benches/planters/hydrants/A-frame/news box, RBLX ANIMATES plaque) ·
 pharmacy_corner (dusk, giant `street_screen`, pass `screen_lines=`) · night_street (amber lamps, lit windows; cam `alone`) ·
@@ -30,7 +48,7 @@ Bedroom/front-door/hallway names in beats.md map 1:1 to these.
   (hallway). `ceiling_panel` emitters are half the visible panel so contact shadows stay readable.
 - Night kitchen: warm night ambient (0.16,0.12,0.09) + camera-side `kt_frontF` fill + `kt_floorW` floor wash - flat-mode
   (non-cine) dark costumes keep detail and the foreground floor is warm wood, not a navy band.
-- Validate: `blender -b --factory-startup -P tools/world_stills.py -- <loc[,loc]|all> [samples] [cams]` -> `research/world_stills/<loc>_<cam>.png` (1080x1920, serial, single process; ~1-3 s/still at 8 samples).
+- Validate: `blender -b --factory-startup -P tools/world_stills.py -- <loc[,loc]|all> [samples] [cams]` -> `research/world_stills/<loc>_<cam>.png` (1080x1920, serial, single process; ~1-3 s/still at 8 samples). Use `WORLD_STILLS_OUT=/tmp/world-stills` to keep temporary previews outside the repo.
 - Assets: CC0 Poly Haven 1k textures (~26 MB) in `assets/tex/pbr/` (logged in ASSETS_LOG.md); re-fetch with `tools/fetch_pbr.py`.
 - Legacy `robloxworld.py` (v2 studded Blox Town) still works for old videos; new stories use `town.py`.
 

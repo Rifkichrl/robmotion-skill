@@ -10,7 +10,7 @@
 | `kit/assets/faces/*.png` | character face atlases | drawn by the kit (`kit/tools/make_faces*.py`) | MIT, part of this repo |
 | `kit/assets/tex/*.png` | signs, posters, screens | drawn by the kit (`kit/tools/make_textures*.py`) | MIT, part of this repo |
 | `kit/sfx/*.wav` | sound-effect pack | synthesized / generated for this kit (`kit/tools/synth_sfx.py`, ElevenLabs sound generation on a paid plan) | MIT, part of this repo |
-| `skills/rblx-animates/examples/*/lookdev/*.jpg` | look-dev stills | rendered with this kit | MIT, part of this repo |
+| `skills/robmotion-skill/examples/*/lookdev/*.jpg` | look-dev stills | rendered with this kit | MIT, part of this repo |
 
 Optional downloads the kit can fetch itself (not stored here): Poly Haven PBR textures (`kit/tools/fetch_pbr.py`, CC0),
 Kenney audio packs (`kit/tools/sfx_library.py`, CC0). Check each source's licence page at download time.

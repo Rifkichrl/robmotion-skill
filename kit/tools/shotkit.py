@@ -45,7 +45,7 @@ rbx.ASSETS_FALLBACK = False
 if not os.environ.get("RBX_ASSETS") and not _assets_readable(_ASSETS):
     _TMP = os.path.join(os.path.dirname(STUDIO), "RobloxStories_tmp")
     for _LOCAL in (os.environ.get("RBX_ASSETS_FALLBACK", ""), os.path.join(_TMP, "kit_assets_local"),
-                   os.path.join(_TMP, "rblx-animates-skill", "kit", "assets")):
+                   os.path.join(_TMP, "robmotion-skill", "kit", "assets")):
         if _LOCAL and os.path.isdir(_LOCAL):
             _pbr = os.path.exists(os.path.join(_LOCAL, "tex", "pbr", "planks", "diff.jpg"))
             print("SHOTKIT WARNING: kit assets unreadable (Google Drive stuck?) -> LOCAL FALLBACK", _LOCAL,

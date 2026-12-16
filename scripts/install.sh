@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the RBLX ANIMATES kit to ~/RobloxStories (episode work goes to ~/RobloxStories_tmp).
+# Install the RobMotion kit to ~/RobloxStories (episode work goes to ~/RobloxStories_tmp).
 # Safe to re-run: existing .env, config.json, assets/music and videos/ are kept.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,4 +26,4 @@ command -v ffmpeg >/dev/null && echo "  ffmpeg ok" || echo "  ! ffmpeg missing (
 grep -q '^ELEVENLABS_API_KEY=.\+' "$KIT/.env" && echo "  ElevenLabs key set" || echo "  ! put ELEVENLABS_API_KEY=... in $KIT/.env"
 [ -f "$KIT/assets/music/default_bed.wav" ] && echo "  default music bed found" || echo "  (no default_bed.wav: the kit will compose an original bed unless you give music)"
 echo
-echo "Done. Install the skill: copy $REPO/skills/rblx-animates to ~/.claude/skills/ (or use the plugin marketplace)."
+echo "Done. Install the RobMotion skill: copy $REPO/skills/robmotion-skill to ~/.claude/skills/ (or use the plugin marketplace)."

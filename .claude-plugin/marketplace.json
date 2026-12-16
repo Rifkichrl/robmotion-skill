@@ -1,11 +1,11 @@
 {
-  "name": "rblx-animates",
-  "owner": { "name": "Harish Pradhan", "url": "https://github.com/Harishisonline" },
+  "name": "robmotion-skill",
+  "owner": { "name": "Rifkichrl", "url": "https://github.com/Rifkichrl" },
   "plugins": [
     {
-      "name": "rblx-animates",
+      "name": "robmotion-skill",
       "source": "./",
-      "description": "The RBLX ANIMATES Roblox story video studio skill (needs the kit installed with scripts/install.sh)."
+      "description": "The RobMotion Roblox-style story video skill and Blender toolkit."
     }
   ]
 }

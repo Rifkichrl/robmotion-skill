@@ -1,62 +1,77 @@
-# RBLX ANIMATES skill: make Roblox-style story reels like @rblxanimates
+# RobMotion
 
-A Claude skill plus the full Blender production kit behind the Instagram channel **@rblxanimates**: original, blocky
-Roblox-style 3D story reels (9:16, 90-120 s) with an upbeat narrator, meme sound effects, burned-in captions and a
-like / share / follow end card. Two formats:
+**RobMotion** (`robmotion-skill`) is a reusable assistant skill and Blender toolkit for making original, Roblox-style 3D
+story videos. It covers story development, voice and sound, procedural sets and characters, animation, captions, quality
+checks, rendering, and delivery. The included production rules use approval gates; the skill never publishes a video.
 
-- **Blox City**: storyline episodes ("The Poor Boy Who Bought the School", "I Told ONE Secret. By Lunch, Everyone Knew.")
-- **In this town / In this world**: one-rule worlds ("In this world, your number changes every time someone lies about you")
+## What it includes
 
-With the skill installed, ask Claude things like *"Make the next Blox City episode"*, *"Write a Day 04 script"*,
-*"What Roblox story reels are trending?"* or *"Render EP4"*. Claude follows the same line the channel uses: research ->
-script (you approve) -> music question -> voice (you listen) -> meme SFX + mix -> animation with QA -> look-dev stills (you
-approve) -> final render -> delivery. It never posts anything for you.
+- An end-to-end video workflow with script, voice, audio, shot-planning, still-review, and render gates.
+- A procedural Blender kit for characters, props, cameras, lighting, animation, captions, sound, and finishing.
+- Reusable **city** and **village** establishing sets. City is the default; choose a different set globally or per episode.
+- Examples and references for story formats, animation, audio, visual quality, and delivery.
 
-| | |
+## Repository layout
+
+| Path | Purpose |
 |---|---|
-| `skills/rblx-animates/SKILL.md` | the skill: the whole workflow, gates and rules |
-| `skills/rblx-animates/references/` | formats, ending rule, music playbook, voice spec, clean-animation rules, lessons |
-| `skills/rblx-animates/examples/` | EP2 and EP3: scripts, cue files, mix configs, shots, QA report, look-dev strip |
-| `kit/` | the RobloxStories Blender kit (Python for Blender 5.3): characters, faces, sets, props, cameras, QA, render + finish tools, sound pack |
-| `scripts/install.sh` | installs the kit to `~/RobloxStories` |
+| `skills/robmotion-skill/SKILL.md` | Main RobMotion assistant skill and production workflow |
+| `skills/robmotion-skill/references/` | Detailed format, audio, animation, and QA guidance |
+| `skills/robmotion-skill/examples/` | Example episodes and QA artifacts |
+| `kit/` | Blender toolkit, assets, configuration, docs, and production tools |
+| `scripts/install.sh` | Installs the toolkit into `~/RobloxStories` |
 
 ## Requirements
-- macOS (tested on an Apple-silicon Mac mini) with **Blender 5.3+** in `/Applications` (Linux works with `BLENDER=/path/to/blender`)
-- `ffmpeg`, Python 3.11+
-- An **ElevenLabs** API key on a paid plan (narrator voice "Alex" + sound-effect generation): about 2,000 characters per episode
-- Claude with this skill (Claude Code, or Claude Cowork linked to your computer). Optional: Gemini in a browser for listening reports
-- Disk: about 8 GB free per episode while rendering (frames are deleted after delivery)
-- Time: about 5 hours per episode, 2.5 of them unattended rendering
+
+- Blender 5.3+ recommended for the full production pipeline. The city/village set builders and still-render path have also
+  been smoke-tested with Blender 4.0.2.
+- Python 3.11+, `ffmpeg`, and a shell environment for the installer.
+- An ElevenLabs API key for the voice-generation workflow.
+- Claude Code or another assistant that can load skill files; optional audio-review tools are documented in the skill.
 
 ## Install
+
 ```bash
-git clone https://github.com/Harishisonline/rblx-animates-skill.git
-cd rblx-animates-skill
-./scripts/install.sh            # copies kit/ to ~/RobloxStories, makes the Python venv, creates ~/RobloxStories_tmp
-nano ~/RobloxStories/.env       # ELEVENLABS_API_KEY=...
+git clone https://github.com/Rifkichrl/robmotion-skill.git
+cd robmotion-skill
+./scripts/install.sh
 ```
-Add the skill to Claude:
-- **Claude Code:** `/plugin marketplace add Harishisonline/rblx-animates-skill` then `/plugin install rblx-animates`,
-  or copy `skills/rblx-animates` into `~/.claude/skills/`.
-- **Claude apps:** zip the `skills/rblx-animates` folder and upload it under Settings -> Capabilities -> Skills.
 
-## Music
-The channel's default bed is "Numbers" by TEMPOREX, the sound of viral "In this town" videos. It is copyrighted, so it is
-**not** in this repository. Before each video Claude asks whether you have music:
-- your own file -> used as the bed;
-- none -> your licensed copy at `~/RobloxStories/assets/music/default_bed.wav` if you put one there, otherwise the kit
-  composes an original bed (`kit/tools/score.py`, numpy only, free to use).
-Never use CC BY-NC music on a monetised or business account.
+The installer copies the toolkit to `~/RobloxStories`, prepares its Python environment, and retains existing local
+configuration, videos, and music on repeat runs. Set `BLENDER=/path/to/blender` if Blender is not at the default path.
+Add `ELEVENLABS_API_KEY` to `~/RobloxStories/.env` before generating voice audio.
 
-## What is (and isn't) included
-Included: all kit code, the generated face atlases, textures and sound-effect pack, Poly Haven HDRIs (CC0), fonts (SIL OFL),
-scripts and configs of two finished episodes. Not included: API keys, copyrighted music, rendered frames, and the final
-videos (watch them on @rblxanimates). See `ASSET_LICENSES.md`.
+To install the assistant skill in Claude Code, use the repository plugin:
 
-Content rules the skill follows: original characters and sets only (no real Roblox avatars, logos, UI or game audio), meme
-sounds recreated as our own, no voice cloning from other people's videos, no posting without your explicit yes.
+```text
+/plugin marketplace add Rifkichrl/robmotion-skill
+/plugin install robmotion-skill
+```
 
-## Credits
-Made by **Harish Pradhan** - GitHub [@Harishisonline](https://github.com/Harishisonline)
+Alternatively, copy `skills/robmotion-skill/` into `~/.claude/skills/robmotion-skill/`.
 
-Code and docs: MIT (see `LICENSE`). Third-party assets keep their own licences (`ASSET_LICENSES.md`).
+## Choose a background set
+
+The global default is `"city"` in `~/RobloxStories/config.json`. A per-episode `"background_set"` value in
+`videos/<slug>/story.json` overrides that default; the skill also accepts an explicit choice when building a scene.
+Supported choices are `"city"` and `"village"` (aliases include `"town"`, `"urban"`, `"kampung"`, and `"desa"`).
+
+```python
+L = T.background_set(slug=slug)              # episode choice, then config, then city
+L = T.background_set("village", night=True)  # explicit override
+```
+
+Render stills for the selected set from the installed toolkit:
+
+```bash
+cd ~/RobloxStories
+blender -b --factory-startup -P tools/world_stills.py -- selected 8
+```
+
+See [`kit/docs/WORLD.md`](kit/docs/WORLD.md) for set details and validation options. The skill's blocking still and audio
+quality gates are documented in [`kit/docs/VIDEO_QA_GATES.md`](kit/docs/VIDEO_QA_GATES.md).
+
+## Licensing
+
+The project is distributed under the MIT license. Bundled and optional third-party assets retain their own licenses; see
+[`ASSET_LICENSES.md`](ASSET_LICENSES.md).

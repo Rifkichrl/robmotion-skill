@@ -1,11 +1,11 @@
 ---
-name: "rblx-animates"
-description: "Make RBLX ANIMATES Roblox-style story Shorts end to end: research, script, voice, Blender animation, mix, finish, packaging and the growth loop."
+name: "robmotion-skill"
+description: "Create original Roblox-style story videos end to end: research, script, voice, Blender animation, audio, captions, quality checks, and delivery."
 ---
 
-# RBLX ANIMATES: Roblox story video studio
+# RobMotion: Roblox-style story video studio
 
-This skill reproduces the production line behind the Instagram channel @rblxanimates: original, blocky Roblox-style 3D story
+This skill provides a reusable production workflow for original, blocky Roblox-style 3D story
 reels, 9:16 (In-this-town Shorts: full tier 100-165 s, lite tier 60-78 s; Blox City storylines 90-120 s; plus ~20-minute compilations of uploaded videos), narrated by one voice (Adam + the "D" alien FX, kit v6.0), with meme sound effects, burned-in captions, a like/share/follow end card on Blox City episodes only, and a growth loop that measures the channel, compares it side by side
 with Shorts that are winning right now (benchmark: @DripDyl) and updates this skill from what works. The quality bar is the two finished episodes in `examples/`:
 EP2 "The Poor Boy Who Bought the School" and EP3 "I Told ONE Secret. By Lunch, Everyone Knew."
@@ -17,6 +17,12 @@ The work is long (about 5 hours, 2.5 of them unattended rendering) and the perso
 It overrides conflicting timing, camera, framing, background, character-count, music-level, preview and render instructions
 in this skill or its references. The per-shot contact sheet and pre-final audio report are blocking approval gates: do not
 start a final render until both pass and the owner explicitly approves them.
+
+**Background presets:** the default reusable establishing set is city. For each new episode, honor the user's choice of
+`"city"` or `"village"` in `videos/<slug>/story.json` as `"background_set"`; if no episode choice is set, use the
+`config.json` default (`"city"`). Build the selected set with `T.background_set(slug=slug)` and use the explicit scene
+locations (school, home, etc.) whenever the script calls for them. The city/village sets are procedural Blender
+environments with readable foreground, midground and background layers; inspect their stills through the normal QA gate.
 
 | # | Stage | Gate (stop and wait for the person) |
 |---|---|---|
@@ -519,8 +525,8 @@ report final integrated LUFS and true peak, plus voice/music LUFS during speech,
   question, then 3-5 hashtags (#roblox #robloxstory #robloxanimation #shorts + 1 topic); a pinned open question about the
   loophole or twist, and replies to every comment in the first hour; Instagram caption = a hook line + 3-5 hashtags;
   playlist "In This Town" or "Blox City"; one fixed daily posting slot; made-for-kids answered truthfully by the owner.
-  Channel identity (owner to do once): display name "RBLX ANIMATES" on YouTube (it still reads "Roblox animated"),
-  banner + description that say what the channel is, the best Short pinned.
+  Channel identity: use the owner's chosen display name, banner and description; the included examples retain their original
+  RBLX ANIMATES branding. Never change account branding or publish without the owner's explicit approval.
 - After posting: ask for the YouTube Studio "Viewed vs swiped away" and retention screenshots at 48 h and 7 d (target
   >= 70-75 % viewed, a claim from 2026 guides); log them in CHANNEL_LOG.md.
 - Deliver `out/final.mp4` (and the voice/mix files if asked). **Never post** to Instagram or YouTube without an explicit yes
@@ -573,7 +579,7 @@ The goal is a monetized channel, so every step ends in a decision that moves a m
    can by measurement (words/s and silences from `words.json`, cuts with ffmpeg scene detection, outro length, a 0-3 s
    frame strip you look at) and mark the rest "Gemini". 2026-11-17 result: `RESEARCH_2026-11-17_gap_vs_dripdyl.md`.
    To let Gemini judge our production code, give it the public raw GitHub URLs of the repo files
-   (`https://raw.githubusercontent.com/Harishisonline/rblx-animates-skill/main/...`). Its Connected Folders did not reach
+   (`https://raw.githubusercontent.com/Rifkichrl/robmotion-skill/main/...`). Its Connected Folders did not reach
    the web chat, github.com pages made it ask for a sign-in, and on a later turn raw URLs were blocked too: then paste the
    key code excerpts into the chat.
 4. **Find and learn from videos that already win it:** section 2 (outliers, yt-dlp numbers, Gemini Task chat). Write each

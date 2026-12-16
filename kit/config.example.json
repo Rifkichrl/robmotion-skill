@@ -1,4 +1,5 @@
 {
+  "background_set": "city",
   "voice_preset": "alex_ep1",
   "voice_id": "yl2ZDV1MzN4HbQJbMihG",
   "tts_model": "eleven_v3",

@@ -1,7 +1,7 @@
 # Owner-mandated video QA gates
 
 **Effective 2026-12-16. Applies to every future video made with this kit.** This is the highest-priority visual, camera,
-shot-planning and audio policy. It overrides conflicting defaults or older advice in this kit, `skills/rblx-animates`,
+shot-planning and audio policy. It overrides conflicting defaults or older advice in this kit, `skills/robmotion-skill`,
 camera, animation, format, music and audio references. Do not waive these gates because of autopilot or an older workflow;
 only a specific, explicit instruction from the owner can change them.
 

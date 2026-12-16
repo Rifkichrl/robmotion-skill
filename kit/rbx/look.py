@@ -123,8 +123,14 @@ def grade(preset="day", bloom=None, sat=None, contrast=None):
     """Replace the compositor with: bloom -> saturation/contrast -> warm lights / cool shadows split tone."""
     p = _resolve(PRESETS[preset] if isinstance(preset, str) else preset)
     sc = bpy.context.scene
-    ng = D.node_groups.new("LookComp", "CompositorNodeTree")
-    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    legacy = bpy.app.version < (4, 5, 0)
+    if legacy:
+        sc.use_nodes = True
+        ng = sc.node_tree
+        ng.nodes.clear()
+    else:
+        ng = D.node_groups.new("LookComp", "CompositorNodeTree")
+        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     rl = ng.nodes.new("CompositorNodeRLayers")
     last = rl.outputs["Image"]
     for fn in list(PRE_COMP):          # e.g. fx.ghost: mixed in BEFORE the grade so it is graded like the shot
@@ -180,9 +186,10 @@ def grade(preset="day", bloom=None, sat=None, contrast=None):
     global VIEW_LOOK
     if p.get("view_look") and VIEW_LOOK is None:
         VIEW_LOOK = p["view_look"]
-    out = ng.nodes.new("NodeGroupOutput")
-    ng.links.new(last, out.inputs[0])
-    sc.compositing_node_group = ng
+    out = ng.nodes.new("CompositorNodeComposite" if legacy else "NodeGroupOutput")
+    ng.links.new(last, out.inputs["Image"] if legacy else out.inputs[0])
+    if not legacy:
+        sc.compositing_node_group = ng
     sc.render.use_compositing = True
 
 

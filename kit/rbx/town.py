@@ -17,12 +17,12 @@ and every piece (facades, street, props, room shells) is reusable on its own. Lo
 Pieces: facade(), street(), street_lamp(), bench(), trash_can(), hydrant(), planter(), bike(), bike_rack(), car(),
 tree(), a_frame(), newspaper_box(), room(), window(), door(), locker_bank(), desk_set(), kitchen_counter(), fridge(), bed().
 Materials come from rbx.pbr (CC0 Poly Haven). Scale: character 5.3 tall, doors 8.6, storey 10.5, road lane 7."""
-import math, os, random
+import json, math, os, random
 import bpy
 from mathutils import Vector
 from .core import box, cyl, sphere, plane, empty, light, mat, hexc, collection, poly_extrude, D, F
 from . import pbr, signs as S, crowd as C
-from . import ASSETS
+from . import ASSETS, ROOT
 
 # 2026-11-14: hand/fingertip -> cuff/prop contact tolerance (studs). Was 0.2 (pinch) / 0.13 measured; EP1 0:10 left-hand
 # sleeve gap shipped under that. Any 'keeps sleeve down / tugs sleeve / holds X' beat must stay under this.
@@ -65,7 +65,8 @@ def hand_on_prop(hand, prop, t0, t1, step=2, tol=None, label="hand_on_prop", fps
     return gmax, out
 
 ORIGINS = dict(main_street=(0, 0, 0), school_exterior=(220, 0, 0), school_hallway=(400, 0, 0), classroom=(470, 0, 0),
-               kitchen=(540, 0, 0), bedroom=(600, 0, 0), front_hall=(660, 0, 0), insert_table=(720, 0, 0))
+               kitchen=(540, 0, 0), bedroom=(600, 0, 0), front_hall=(660, 0, 0), insert_table=(720, 0, 0),
+               village_background=(800, 0, 0))
 
 
 def _m(hx, r=0.5, metal=0.0):
@@ -1130,7 +1131,7 @@ def _L(name, o, look, focus, cams, t=0.0):
 
 
 def main_street(o=None, night=False, closed=True, extras=True, cops=True, t_flip=None, coll=None, screen_lines=None, env=True,
-                backlots=True, plaza_crowd=0, numbers=True):
+                backlots=True, plaza_crowd=0, numbers=True, branding=True):
     """Main street of Blox Town (runs +Y). West side x<0 faces +X, east side faces -X. Pharmacy corner closes the end."""
     o = o or ORIGINS["main_street"]
     coll = coll or collection("town_main")
@@ -1141,9 +1142,9 @@ def main_street(o=None, night=False, closed=True, extras=True, cops=True, t_flip
     box("ms_ground", (500, 500, 0.2), (ox, oy + 60, oz - 0.45), pbr.get("grass", tile=10), 0.0, coll=coll)
     street("ms", (ox, oy - 20, oz), 160, coll=coll, cobble_plaza=(ox, oy + 138, 60, 26))
     west = [("BAKERY", "timber", None, "#f2c9a0", "#7a2a1a", 2), ("BOOKS & MORE", "brick", None, None, "#24323f", 3),
-            ("HARDWARE", "plaster", "#c9d6c0", "#2f8a55", "#2f3a2f", 2), ("CAFE BLOX", "timber", "#f1e3c4", "#c62828", "#5a1a14", 2),
+            ("HARDWARE", "plaster", "#c9d6c0", "#2f8a55", "#2f3a2f", 2), ("CAFE BLOX" if branding else "CITY CAFE", "timber", "#f1e3c4", "#c62828", "#5a1a14", 2),
             ("POST OFFICE", "brick", "#c8b8a8", None, "#1f2f5a", 2), ("BARBER", "plaster", "#d0dce8", "#2f7bff", "#24323f", 2)]
-    east = [("FLOWERS", "plaster", "#f2d0d6", "#ff5a7a", "#5a2a3a", 2), ("BLOX BANK", "brick", "#d8c8b0", None, "#1f2f5a", 3),
+    east = [("FLOWERS", "plaster", "#f2d0d6", "#ff5a7a", "#5a2a3a", 2), ("BLOX BANK" if branding else "CITY BANK", "brick", "#d8c8b0", None, "#1f2f5a", 3),
             ("TOY STORE", "timber", "#e8f0d0", "#2f7bff", "#1d2f6b", 2), ("DINER", "brick", None, "#c62828", "#24323f", 2),
             ("ARCADE", "steel", "#6a5a8a", None, "#121018", 2), ("GROCER", "timber", "#f4e8c8", "#2f8a55", "#2f3a2f", 2)]
     rnd = random.Random(4)
@@ -1158,7 +1159,7 @@ def main_street(o=None, night=False, closed=True, extras=True, cops=True, t_flip
         y += w + 1.0
     # NOTE yaw: local -Y front; yaw 90 -> faces +X (west row), yaw 270 -> faces -X (east row)
     # pharmacy corner at the far end, facing -Y
-    pharmacy(o=(ox, oy + 150, oz), night=night, coll=coll, screen_lines=screen_lines)
+    pharmacy(o=(ox, oy + 150, oz), night=night, coll=coll, screen_lines=screen_lines, branding=branding)
     # street furniture both sides
     for k in range(6):
         yy = oy + 4 + k * 22
@@ -1183,7 +1184,8 @@ def main_street(o=None, night=False, closed=True, extras=True, cops=True, t_flip
     if extras and not night:
         C.crowd("ms_walkW", (ox - 10.5, oy + 70, oz + 0.2), (3.5, 90), 14, face=(ox + 4, oy + 150, 18), seed=3, coll=coll, min_gap=5, yaw_jitter=50)
         C.crowd("ms_walkE", (ox + 10.5, oy + 70, oz + 0.2), (3.5, 90), 14, face=(ox - 4, oy + 150, 18), seed=5, coll=coll, min_gap=5, yaw_jitter=50)
-    S.brand_sign("ms_brand", (ox + 12.6, oy + 20, oz + 16), 270, coll, lit=night)
+    if branding:
+        S.brand_sign("ms_brand", (ox + 12.6, oy + 20, oz + 16), 270, coll, lit=night)
     if night:
         night_cast_keys(o, coll)
     plaza(o, coll, night)
@@ -1247,14 +1249,14 @@ def plaza(o=(0, 0, 0), coll=None, night=False):
         box(f"pz_xwg{k}", (1.0, 4.1, 0.03), (ox - 6.2 + k * 2.4 + 1.2, oy + 120, oz + 0.025), pbr.get("asphalt"), 0, coll=coll)
 
 
-def pharmacy(o=(0, 150, 0), night=False, coll=None, screen_lines=None, t0=0.0):
+def pharmacy(o=(0, 150, 0), night=False, coll=None, screen_lines=None, t0=0.0, branding=True):
     coll = coll or collection("town_pharmacy")
     ox, oy, oz = o
     facade("phm", (ox, oy, oz), 0, 30, 16, 3, "brick", "#c8b8a8", "PHARMACY +", "#1f6f4a", "#ffffff", "#2f8a55", True,
            None, night, coll, seed=21)
     lines = screen_lines or [("WE COUNT LIES", "#ffffff"), ("told ABOUT you", "#ffb020"), ("not TO you", "#ff3b3b")]
     S.street_screen("phm_scr", lines, (ox, oy - 1.4, oz + 21), 0, w=26, h=14, coll=coll, pole=False,
-                    header="BLOX TOWN LIVE", glow=7.0, bezel="#1a1a1a")
+                    header="BLOX TOWN LIVE" if branding else "CITY NEWS", glow=7.0, bezel="#1a1a1a")
     for s_ in (-1, 1):   # steel brackets + top light bar so it reads as a big LED wall from the air
         box(f"phm_scrb{s_}", (0.6, 1.6, 15.5), (ox + s_ * 13.6, oy - 0.8, oz + 21), pbr.get("steel"), 0.04, coll=coll)
     box("phm_scrt", (27.6, 1.2, 0.6), (ox, oy - 1.0, oz + 28.6), _g("#ffffff", 3.0), 0.05, coll=coll)
@@ -1293,6 +1295,125 @@ def night_street(**kw):
     L["look"] = "warm_night"; L["name"] = "night_street"
     L["cams"]["alone"] = ((0 + 2, 70, 3.0), (0, 110, 4.5), 30)
     return L
+
+
+def village_background(o=None, night=False, coll=None):
+    """Unbranded rural kampung set: narrow road, warung, homes, rice plots and a tree-line horizon."""
+    o = o or ORIGINS["village_background"]
+    coll = coll or collection("village_background")
+    ox, oy, oz = o
+    if night:
+        sky("night")
+    else:
+        sky("day", strength=1.1); sun(4.0, "#ffe3bd", 42, -28)
+
+    box("vb_ground", (180, 190, 0.3), (ox, oy + 58, oz - 0.25), pbr.get("grass", tile=8), 0.0, coll=coll)
+    box("vb_road", (8.0, 142, 0.18), (ox, oy + 53, oz - 0.08), pbr.get("asphalt", tint="#716b5c"), 0.0, coll=coll)
+    for k in range(18):
+        box(f"vb_roadmark{k}", (0.18, 2.4, 0.025), (ox, oy + 5 + k * 7.5, oz + 0.02), _m("#e7d7a4", 0.8), 0.0, coll=coll)
+
+    # Irrigation ditches and rice plots form clear rural foreground/background layers.
+    for side in (-1, 1):
+        x = ox + side * 8.0
+        box(f"vb_ditch{side}", (0.8, 132, 0.28), (x, oy + 53, oz - 0.03), _m("#477b78", 0.25), 0.0, coll=coll)
+        for row, yoff in enumerate((16, 48, 80, 112)):
+            px = ox + side * (28 + (row % 2) * 2)
+            box(f"vb_paddy{side}_{row}", (24, 27, 0.12), (px, oy + yoff, oz + 0.02),
+                _m("#6b9b8e", 0.2), 0.0, coll=coll)
+            for crop in range(6):
+                box(f"vb_rice{side}_{row}_{crop}", (21, 0.55, 0.22),
+                    (px, oy + yoff - 10 + crop * 4, oz + 0.17),
+                    _m("#83a94c" if (crop + row) % 2 else "#a5bb5a", 0.75), 0.0, coll=coll)
+            # Low water channels outline each paddy, keeping the fields readable without dense crop meshes.
+            box(f"vb_water{side}_{row}", (0.45, 27, 0.08), (ox + side * 15.7, oy + yoff, oz + 0.10),
+                _m("#638d87", 0.18), 0.0, coll=coll)
+
+    styles = [
+        ("plaster", "#d9c99f"),
+        ("timber", "#b68151"),
+        ("plaster", "#d7d1b6"),
+        ("timber", "#c89a5c"),
+        ("plaster", "#b9c9a1"),
+    ]
+    for i, (style, tint) in enumerate(styles):
+        yy = oy + 10 + i * 23
+        for side in (-1, 1):
+            root_x = ox + side * 10.5
+            yaw = 90 if side < 0 else 270
+            label = "WARUNG" if i == 0 and side > 0 else None
+            facade(f"vb_house{i}_{side}", (root_x, yy, oz), yaw, 12.5, 10.0, 1, style, tint,
+                   label, "#31523a", "#fff2ce", None, False, None, night, coll, seed=40 + i * 2 + side,
+                   roof="pitched", shutters="#6e4a31" if style == "plaster" else None, display=False)
+            # A modest porch and front-yard fence connect the homes to the road.
+            box(f"vb_porch{i}_{side}", (5.0, 2.0, 0.22), (ox + side * 7.2, yy - 1.0, oz + 0.11),
+                pbr.get("concrete", tint="#c9b99a"), 0.03, coll=coll)
+        if i == 0:
+            a_frame("vb_warung_board", (ox + 5.8, yy - 3.8, oz + 0.15), 260,
+                    body="WARUNG\nNASI + TEH", coll=coll)
+
+    # Coconut-like village edge trees, a few roadside practicals, and distant vegetation.
+    for i, yy in enumerate((4, 28, 52, 76, 100, 124)):
+        for side in (-1, 1):
+            tree(f"vb_edge_tree{i}_{side}", (ox + side * 24, oy + yy, oz), s=1.3 if i % 2 == 0 else 1.0,
+                 seed=90 + i * 2 + side, coll=coll)
+    for i in range(11):
+        tree(f"vb_horizon{i}", (ox - 74 + i * 14.8, oy + 145 + (i % 3) * 4, oz),
+             s=1.8 if i % 2 else 1.4, seed=120 + i, coll=coll)
+    for side in (-1, 1):
+        for i, yy in enumerate((12, 42, 72, 102, 132)):
+            street_lamp(f"vb_lamp{side}_{i}", (ox + side * 6.7, oy + yy, oz + 0.1),
+                        on=night, coll=coll, power=1200)
+    if night:
+        for side in (-1, 1):
+            light(f"vb_key{side}", "AREA", (ox + side * 7, oy + 38, oz + 8), 300, hexc("#ffcc8f"), 8,
+                  target=(ox, oy + 38, oz + 2), coll=coll, shadow=False)
+
+    L = _L("village_background", o, "warm_night" if night else "day", (0, 40, 4),
+           dict(wide=((0, -18, 8), (0, 64, 6), 28),
+                road=((0, -4, 5.5), (0, 48, 5), 34),
+                fields=((0, -5, 65), (24, 50, 0), 30)))
+    L["cast_spots"] = [(ox - 1.8, oy + 37, oz, 0), (ox + 1.8, oy + 39, oz, 0)]
+    return L
+
+
+def city_background(o=None, **kw):
+    """Reusable unbranded city set; legacy Blox Town episodes keep using main_street() directly."""
+    kw.setdefault("branding", False)
+    kw.setdefault("extras", False)
+    kw.setdefault("cops", False)
+    kw.setdefault("closed", False)
+    kw.setdefault("backlots", False)
+    kw.setdefault("screen_lines", [("CITY NOTICE", "#ffffff"), ("COMMUNITY NEWS", "#ffb020"), ("OPEN TODAY", "#ff3b3b")])
+    L = main_street(o=o, **kw)
+    L["name"] = "city_background"
+    return L
+
+
+def resolve_background_set(name=None, slug=None):
+    """Resolve an explicit choice, episode story.json override, then config.json, then the city default."""
+    if name is None and slug:
+        story_path = os.path.join(ROOT, "videos", slug, "story.json")
+        if os.path.exists(story_path):
+            with open(story_path, encoding="utf-8") as f:
+                name = json.load(f).get("background_set")
+    if name is None:
+        config_path = os.path.join(ROOT, "config.json")
+        if os.path.exists(config_path):
+            with open(config_path, encoding="utf-8") as f:
+                name = json.load(f).get("background_set")
+    name = str(name or "city").strip().lower().replace("-", "_").replace(" ", "_")
+    aliases = {"city": "city", "town": "city", "urban": "city",
+               "village": "village", "kampung": "village", "desa": "village"}
+    if name not in aliases:
+        raise ValueError(f"Unknown background_set {name!r}. Choose 'city' or 'village'.")
+    return aliases[name]
+
+
+def background_set(name=None, slug=None, **kwargs):
+    """Build the selected reusable establishing set; defaults to config.json or city."""
+    selected = resolve_background_set(name, slug)
+    builder = {"city": city_background, "village": village_background}[selected]
+    return builder(**kwargs)
 
 
 def school_exterior(o=None, coll=None, students=True):
@@ -2089,7 +2210,9 @@ def insert_rack(L, t0, t1, cam="cuff", t_rack=None):
     return c
 
 
-LOCATIONS = dict(main_street=main_street, pharmacy_corner=pharmacy_corner, night_street=night_street,
+LOCATIONS = dict(main_street=main_street, city=city_background, village=village_background,
+                 city_background=city_background, village_background=village_background,
+                 pharmacy_corner=pharmacy_corner, night_street=night_street,
                  school_exterior=school_exterior, school_hallway=school_hallway, classroom=classroom, kitchen=kitchen,
                  bedroom=bedroom, front_hall=front_hall, insert_table=insert_table)
 

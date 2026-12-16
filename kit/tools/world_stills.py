@@ -9,11 +9,14 @@ from rbx import core, town as T, look
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 sel = argv[0] if argv else "all"
+if sel == "selected":
+    sel = T.resolve_background_set()
 samples = int(argv[1]) if len(argv) > 1 else 12
 camsel = argv[2].split(",") if len(argv) > 2 else None
 names = list(T.LOCATIONS) if sel == "all" else sel.split(",")
-out = os.path.join(ROOT, "research", "world_stills"); os.makedirs(out, exist_ok=True)
-EXTERIOR = {"main_street", "pharmacy_corner", "school_exterior"}
+out = os.environ.get("WORLD_STILLS_OUT", os.path.join(ROOT, "research", "world_stills"))
+os.makedirs(out, exist_ok=True)
+EXTERIOR = {"main_street", "city", "city_background", "village", "village_background", "pharmacy_corner", "school_exterior"}
 import ast
 for nm in names:
     kind = None

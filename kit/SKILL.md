@@ -1,9 +1,9 @@
 ---
-name: roblox-story-kit
+name: robmotion-kit
 description: Make an original Roblox-style 3D animated story video (9:16 short, 60-120s, "In this world, X makes you Y" format, first-person narrator) end to end on this computer in Blender, with ElevenLabs voice, polished lighting/camera/props, sound effects, captions and music. v2 adds approval gates (voice sample, look-dev pack, script), natural-pace narration, camera recipes, a lighting/grade system and a pacing checker. Use when the user says "roblox story", "roblox animation video", "make a story video about X", "make a roblox short about X", asks for story ideas for this format, or sends popular Roblox animation videos to learn from. Also for first-time setup or updating of the kit ("set up the roblox kit", "update the roblox kit").
 ---
 
-# Roblox story kit v4.1
+# RobMotion animation kit v4.1
 
 A studio for high-retention Roblox-style story shorts: procedural blocky characters with expressive faces, sets, camera
 recipes, lighting + grade, captions, sound and music, all built and rendered locally in Blender from Python.
@@ -281,7 +281,9 @@ Gates cost the user a minute and save credits and an hour of render. Do not skip
   pieces (facade, street, lamps, benches, bikes, cars, police_car, lockers, desks, counters...); `rbx/pbr.py` CC0 PBR material library
   (`pbr.get('brick', tint=...)`); `rbx/signs.py` readable text props (sign, closed_sign, poster, note, chalk, screen, street_screen,
   phone UI, laptop feed, wrist_counter, typed, brand_sign); `rbx/crowd.py` instanced extras (1-2k cheap, police/students, number
-  badges); `rbx/townmap.py` flat map + animated route. Validate with `tools/world_stills.py`; textures via `tools/fetch_pbr.py`.
+  badges); `rbx/townmap.py` flat map + animated route. `T.background_set(slug=slug)` selects the episode's city/village set;
+  city is the default, with `story.json` or `config.json` able to choose village. Validate with `tools/world_stills.py`;
+  textures via `tools/fetch_pbr.py`.
 - `rbx/robloxworld.py` **v2.4** Blox Town world for @rblxanimates (`RW.blox_town()`, `RW.kitchen()`, `RW.living_room()`,
   place constants PLAZA/HALL/SKATE/BAKERY/HOUSE/GRILL/PARK/HILL). `tools/eleven_lines.py` = line-level voice fixes.
 - `rbx/cast.py` **v2.2** PERMANENT @rblxanimates cast (host Harry, mayor, bestie Tyler, crush Luna, mom, dad, grandpa, grandma) + hop/walk2/react

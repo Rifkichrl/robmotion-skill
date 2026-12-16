@@ -30,6 +30,7 @@ VOICE_PRESETS = {
 
 DEFAULTS = {
     "voice_preset": "alex_ep1",          # in_this_world / in_this_town default; "hype_v3", "legacy_liam" or "" (loose tts_* keys) still selectable
+    "background_set": "city",             # default establishing set; choose "village" in config.json or videos/<slug>/story.json
     "blender": "",                        # Blender executable; empty = auto-detect
     "voice_id": "skghcThhrhzKre1Ny7M7",   # ElevenLabs narrator voice
     "tmp_dir": "~/RobloxStories_tmp",         # local scratch for frames/blend/caps (never on a cloud drive)

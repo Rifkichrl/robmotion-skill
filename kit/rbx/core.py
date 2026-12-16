@@ -54,7 +54,8 @@ def setup_render(f0, f1, res=(1080, 1920), samples=24, pct=100, blur=True):
     ee = sc.eevee
     ee.taa_render_samples = samples
     ee.taa_samples = 8
-    ee.use_raytracing = True
+    if hasattr(ee, "use_raytracing"):
+        ee.use_raytracing = True
     ee.use_shadows = True
     try:
         ee.ray_tracing_options.resolution_scale = "1" if pct >= 100 else "2"   # v4.0: full-res reflections/GI in finals
@@ -94,11 +95,17 @@ def setup_render(f0, f1, res=(1080, 1920), samples=24, pct=100, blur=True):
 
 def setup_compositor(bloom=0.35, threshold=1.0):
     sc = bpy.context.scene
-    ng = D.node_groups.new("Comp", "CompositorNodeTree")
-    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    legacy = bpy.app.version < (4, 5, 0)
+    if legacy:
+        sc.use_nodes = True
+        ng = sc.node_tree
+        ng.nodes.clear()
+    else:
+        ng = D.node_groups.new("Comp", "CompositorNodeTree")
+        ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
     rl = ng.nodes.new("CompositorNodeRLayers")
     gl = ng.nodes.new("CompositorNodeGlare")
-    out = ng.nodes.new("NodeGroupOutput")
+    out = ng.nodes.new("CompositorNodeComposite" if legacy else "NodeGroupOutput")
     try:
         gl.inputs["Type"].default_value = "Bloom"
         gl.inputs["Quality"].default_value = "Medium"
@@ -109,7 +116,8 @@ def setup_compositor(bloom=0.35, threshold=1.0):
         print("glare", e)
     ng.links.new(rl.outputs["Image"], gl.inputs["Image"])
     ng.links.new(gl.outputs[0], out.inputs[0])
-    sc.compositing_node_group = ng
+    if not legacy:
+        sc.compositing_node_group = ng
     sc.render.use_compositing = True
     return gl
 

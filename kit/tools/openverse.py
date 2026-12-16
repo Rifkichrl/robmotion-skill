@@ -10,7 +10,7 @@ Anonymous API limits apply (the tool waits between calls). The category filter i
 import json, os, sys, time, urllib.parse, urllib.request, datetime, re
 
 STUDIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = {"User-Agent": "roblox-story-kit/2 (personal video tool)"}
+UA = {"User-Agent": "robmotion-skill/1 (RobMotion video tool)"}
 API = "https://api.openverse.org/v1/audio/"
 OK_EXT = {"mp3", "wav", "ogg", "flac", "m4a"}
 GAPS = {"whoosh": "whoosh", "swoosh": "swoosh fast", "riser": "riser build up", "impact_boom": "cinematic boom impact",

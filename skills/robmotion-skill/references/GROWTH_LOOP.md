@@ -1,7 +1,7 @@
 # GROWTH LOOP: measure -> compare -> learn -> update the skill -> ship (RBLX ANIMATES, v1 2026-11-17)
 
 Instructions for Claude. Read this after HANDOFF.md and LESSONS.md whenever the user says "check my reach", "how is the
-channel doing", "what are others doing better", "run the growth loop", "weekly review", or "/rblx-animates growth".
+channel doing", "what are others doing better", "run the growth loop", "weekly review", or "/robmotion-skill growth".
 The goal is not views for their own sake. **The goal is a monetized channel that earns money.** Every step ends in a
 decision that moves one of the monetization numbers below.
 
@@ -124,7 +124,7 @@ clock in the first 6 s; one-word callback ending.
 
 ---
 
-## 5. UPDATE the rblx-animates skill (with change control)
+## 5. UPDATE the RobMotion skill (with change control)
 
 Some rules are the user's decisions (HANDOFF "Decisions made, do not reopen"): runtime 90-120 s, the like/share/follow
 ending, the Alex voice, music choices, approvals in white cards. **Claude never changes these on data alone.**
@@ -149,7 +149,7 @@ After a yes:
    gone huge, reversed world, limited-count rule, bond + deadline, secret/monster parent, petty injustice + outsmart),
    personal stake + clock in sentence 1, a visual hook in frame 1, uniqueness vs our last 10 videos, production cost.
    Each week, at least one is a follow-up to our best performer and at least one runs a live experiment from step 4.
-2. Each video goes through the normal rblx-animates gates (script + title, music, voice, look, never post without a yes).
+2. Each video goes through the normal RobMotion gates (script + title, music, voice, look, never post without a yes).
 3. **Volume vs quality:** breakouts land ~1 in 10-40 uploads in this niche, so cadence matters. Propose (for the user's OK)
    a lighter tier: shorter runtime, fewer shots, reusable but redressed sets - while keeping every story, hook and look
    distinct (section 0, inauthentic content).

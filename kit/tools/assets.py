@@ -9,7 +9,7 @@ Quaternius/Kenney packs are CC0 but have no stable direct-download API: see asse
 import json, os, sys, urllib.request, datetime
 
 STUDIO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-UA = {"User-Agent": "roblox-story-kit/2 (personal video tool; contact: local user)"}
+UA = {"User-Agent": "robmotion-skill/1 (RobMotion video tool; contact: local user)"}
 STARTER_HDRI = ["dresden_station_night", "modern_buildings_night", "boiler_room", "kloofendal_48d_partly_cloudy_puresky",
                 "industrial_sunset_02_puresky", "empty_warehouse_01"]
 FONTS = {
